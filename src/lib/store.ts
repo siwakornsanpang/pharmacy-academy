@@ -7,6 +7,7 @@ import type {
   Category,
   Coupon,
   Course,
+  CpeSettings,
   CreditRecord,
   Enrollment,
   GradingAttempt,
@@ -35,6 +36,7 @@ export interface Collections {
   refundRequests: RefundRequest[];
   coupons: Coupon[];
   gradingAttempts: GradingAttempt[];
+  cpeSettings: CpeSettings;
 }
 
 const SEED: Collections = {
@@ -51,9 +53,10 @@ const SEED: Collections = {
   refundRequests: seed.refundRequests,
   coupons: seed.coupons,
   gradingAttempts: seed.gradingAttempts,
+  cpeSettings: seed.cpeSettings,
 };
 
-const PREFIX = "pa_mock_v3_";
+const PREFIX = "pa_mock_v5_";
 const cache: Partial<Collections> = {};
 const listeners = new Set<() => void>();
 

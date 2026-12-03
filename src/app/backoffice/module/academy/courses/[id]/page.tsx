@@ -34,6 +34,7 @@ function CourseDetail() {
   const [videos] = useStore("videos");
   const [enrollments] = useStore("enrollments");
   const [pharmacists] = useStore("pharmacists");
+  const [cpeSettings] = useStore("cpeSettings");
   const [tab, setTab] = useState<Tab>((search.get("tab") as Tab) || "overview");
   const [addLesson, setAddLesson] = useState(false);
 
@@ -44,7 +45,7 @@ function CourseDetail() {
   // คอร์สที่เผยแพร่อยู่ ห้ามแก้จนผิดเงื่อนไขเผยแพร่ (เช่น ลบข้อสอบของคอร์ส CPE)
   const update = (patch: Partial<Course>) => {
     if (c.status === "published") {
-      const blockers = coursePublishBlockers({ ...c, ...patch }, videos);
+      const blockers = coursePublishBlockers({ ...c, ...patch }, videos, cpeSettings);
       if (blockers.length) {
         infoList("คอร์สนี้เผยแพร่อยู่ แก้แบบนี้ไม่ได้", blockers, "ถ้าต้องการแก้ ให้ยกเลิกเผยแพร่ก่อน");
         return false;
@@ -53,7 +54,7 @@ function CourseDetail() {
     write(patch);
     return true;
   };
-  const checks = coursePublishChecks(c, videos);
+  const checks = coursePublishChecks(c, videos, cpeSettings);
   const cat = categories.find((x) => x.id === c.categoryId);
   const learners = enrollments.filter((e) => e.kind === "course" && e.refId === c.id);
   const totalVideo = c.lessons.reduce((a, l) => a + (videos.find((v) => v.id === l.videoId)?.durationSec ?? 0), 0);
@@ -61,7 +62,7 @@ function CourseDetail() {
 
   const setStatus = async (status: Course["status"]) => {
     if (status === "published") {
-      const blockers = coursePublishBlockers(c, videos);
+      const blockers = coursePublishBlockers(c, videos, cpeSettings);
       if (blockers.length) return infoList("ยังเผยแพร่ไม่ได้", blockers, "แก้ให้ครบแล้วกดเผยแพร่อีกครั้ง");
     }
     const label = { published: "เผยแพร่คอร์สนี้?", draft: "ยกเลิกการเผยแพร่ (กลับเป็นฉบับร่าง)?", archived: "ย้ายคอร์สไปเก็บถาวร?" }[status];

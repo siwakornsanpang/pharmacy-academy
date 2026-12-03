@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Award, Download, GraduationCap, UserCheck, UserX } from "lucide-react";
-import { Badge, Page, PageHeader, StatCard, Stats, s } from "@/components/ui";
+import { AlertTriangle, Award, Download, GraduationCap, UserCheck, UserX } from "lucide-react";
+import { Badge, Page, PageHeader, Progress, StatCard, Stats, s } from "@/components/ui";
+import { CYCLE_STATUS, cpeCycle } from "@/lib/rules";
 import { useStore } from "@/lib/store";
 import { dateTh, num } from "@/lib/format";
 import { confirmDialog, toast } from "@/lib/alert";
@@ -15,8 +16,11 @@ export default function PharmacistsPage() {
   const [pharmacists, setPharmacists] = useStore("pharmacists");
   const [enrollments] = useStore("enrollments");
   const [credits] = useStore("creditRecords");
+  const [cpe] = useStore("cpeSettings");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
+  const [cycle, setCycle] = useState("");
+  const cycles = useMemo(() => new Map(pharmacists.map((p) => [p.id, cpeCycle(p, credits, cpe)])), [pharmacists, credits, cpe]);
   const [page, setPage] = useState(1);
 
   const rows = useMemo(() => {
@@ -24,14 +28,13 @@ export default function PharmacistsPage() {
     return pharmacists.filter(
       (p) =>
         (!status || p.status === status) &&
+        (!cycle || cycles.get(p.id)?.status === cycle) &&
         (!t || p.name.toLowerCase().includes(t) || p.license.toLowerCase().includes(t) || p.email.toLowerCase().includes(t)),
     );
-  }, [pharmacists, q, status]);
+  }, [pharmacists, q, status, cycle, cycles]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const view = rows.slice((page - 1) * PAGE, page * PAGE);
 
-  const sumCredits = (id: string, type: "CPE") => credits.filter((c) => c.pharmacistId === id && c.type === type).reduce((a, c) => a + c.credits, 0);
-  const totalCpe = credits.filter((c) => c.type === "CPE").reduce((a, c) => a + c.credits, 0);
 
   const toggle = async (id: string) => {
     const p = pharmacists.find((x) => x.id === id)!;
@@ -57,7 +60,8 @@ export default function PharmacistsPage() {
         <StatCard icon={<GraduationCap size={22} />} label="เภสัชกรทั้งหมด" value={num(pharmacists.length)} />
         <StatCard icon={<UserCheck size={22} />} label="ใช้งานอยู่" value={num(pharmacists.filter((p) => p.status === "active").length)} />
         <StatCard icon={<UserX size={22} />} label="ปิดการใช้งาน" value={num(pharmacists.filter((p) => p.status === "inactive").length)} />
-        <StatCard icon={<Award size={22} />} label="CPE เฉลี่ย / คน" value={(totalCpe / Math.max(1, pharmacists.length)).toFixed(1)} />
+        <StatCard icon={<Award size={22} />} label="ครบเกณฑ์ CPE รอบนี้" value={num([...cycles.values()].filter((c) => c.status === "done").length)} hint={`เกณฑ์ ${cpe.targetCredits} หน่วยกิต / ${cpe.cycleYears} ปี`} />
+        <StatCard icon={<AlertTriangle size={22} />} label="ใกล้หมดรอบ ยังไม่ครบ" value={num([...cycles.values()].filter((c) => c.status === "at_risk").length)} hint={`เหลือ ≤ ${cpe.warnMonthsBeforeEnd} เดือน`} />
       </Stats>
 
       <div className={s.toolbar}>
@@ -66,6 +70,10 @@ export default function PharmacistsPage() {
           <option value="">ทุกสถานะ</option>
           <option value="active">ใช้งานอยู่</option>
           <option value="inactive">ปิดการใช้งาน</option>
+        </select>
+        <select value={cycle} onChange={(e) => { setCycle(e.target.value); setPage(1); }}>
+          <option value="">สถานะรอบ CPE ทั้งหมด</option>
+          {Object.entries(CYCLE_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
       </div>
 
@@ -77,7 +85,7 @@ export default function PharmacistsPage() {
               <th>เลข ภ.</th>
               <th>สถานที่ทำงาน</th>
               <th className={s.center}>คอร์ส/บทความ</th>
-              <th className={s.center}>CPE</th>
+              <th>CPE รอบนี้</th>
               <th>สมัครเมื่อ</th>
               <th>สถานะ</th>
               <th></th>
@@ -96,7 +104,18 @@ export default function PharmacistsPage() {
                 <td className={s.mono}>{p.license}</td>
                 <td>{p.workplace}</td>
                 <td className={s.center}>{enrollments.filter((e) => e.pharmacistId === p.id).length}</td>
-                <td className={s.center}>{sumCredits(p.id, "CPE")}</td>
+                <td style={{ minWidth: 170 }}>
+                  {(() => {
+                    const cy = cycles.get(p.id)!;
+                    return (
+                      <>
+                        <div className={s.between}><span className={s.tiny}>{cy.earned} / {cy.target}</span><Badge tone={CYCLE_STATUS[cy.status].tone}>{CYCLE_STATUS[cy.status].label}</Badge></div>
+                        <Progress value={cy.percent} />
+                        <div className={s.tiny}>หมดรอบ {dateTh(cy.end.toISOString())}</div>
+                      </>
+                    );
+                  })()}
+                </td>
                 <td>{dateTh(p.joinedAt)}</td>
                 <td>{p.status === "active" ? <Badge tone="success">ใช้งานอยู่</Badge> : <Badge tone="muted">ปิดการใช้งาน</Badge>}</td>
                 <td className={s.right}>

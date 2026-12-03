@@ -57,6 +57,7 @@ export function CourseForm({ initial, isNew }: { initial: Course; isNew: boolean
   const [categories] = useStore("categories");
   const [tags] = useStore("tags");
   const [videos] = useStore("videos");
+  const [cpeSettings] = useStore("cpeSettings");
   const [c, setC] = useState<Course>(initial);
   const [step, setStep] = useState(0);
   const set = <K extends keyof Course>(k: K, v: Course[K]) => setC((p) => ({ ...p, [k]: v }));
@@ -79,8 +80,11 @@ export function CourseForm({ initial, isNew }: { initial: Course; isNew: boolean
     const err = validate(0) || validate(1);
     if (err) return toast(err, "warning");
     if (c.status === "published") {
-      const blockers = coursePublishBlockers(c, videos);
-      if (blockers.length) return infoList("ยังเผยแพร่ไม่ได้", blockers, "บันทึกเป็นฉบับร่างก่อน แล้วเผยแพร่จากหน้าคอร์สเมื่อพร้อม");
+      const blockers = coursePublishBlockers(c, videos, cpeSettings);
+      if (blockers.length)
+        return initial.status === "published"
+          ? infoList("คอร์สนี้เผยแพร่อยู่ บันทึกแบบนี้ไม่ได้", blockers, "แก้ให้ครบ หรือเปลี่ยนสถานะเป็นฉบับร่างก่อนบันทึก")
+          : infoList("ยังเผยแพร่ไม่ได้", blockers, "บันทึกเป็นฉบับร่างก่อน แล้วเผยแพร่จากหน้าคอร์สเมื่อพร้อม");
     }
     const saved = { ...c, updatedAt: new Date().toISOString(), publishedAt: c.status === "published" ? c.publishedAt ?? new Date().toISOString() : c.publishedAt };
     setCourses((list) => (isNew ? [saved, ...list] : list.map((x) => (x.id === saved.id ? saved : x))));
@@ -210,7 +214,7 @@ export function CourseForm({ initial, isNew }: { initial: Course; isNew: boolean
                   <Field label={`จำนวน ${c.creditType} Credit`}>
                     <input type="number" step={0.5} min={0} value={c.credits} onChange={(e) => set("credits", Number(e.target.value))} />
                   </Field>
-                  <Field label="Conference Code" hint="(รหัสกิจกรรมจากศูนย์การศึกษาต่อเนื่อง)">
+                  <Field label="Conference Code" hint="(จำเป็นก่อนเผยแพร่ — รหัสกิจกรรมจากศูนย์การศึกษาต่อเนื่อง)">
                     <input value={c.conferenceCode} onChange={(e) => set("conferenceCode", e.target.value)} placeholder="1001-xxx-xxx-xxxx" />
                   </Field>
                 </div>

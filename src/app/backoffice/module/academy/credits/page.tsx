@@ -2,17 +2,22 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Award, BookOpen, Download, Send, Users } from "lucide-react";
-import { Badge, Card, Page, PageHeader, StatCard, Stats, Tabs, s } from "@/components/ui";
+import { AlertTriangle, Award, BookOpen, Download, Send, Settings2, Users } from "lucide-react";
+import { Badge, Card, Field, Modal, Page, PageHeader, Progress, StatCard, Stats, Tabs, s } from "@/components/ui";
+import { CYCLE_STATUS, cpeCycle, reportOverdueDays } from "@/lib/rules";
+import type { CpeSettings } from "@/lib/mock/types";
 import { useStore } from "@/lib/store";
 import { dateTh, num } from "@/lib/format";
 import { confirmDialog, toast } from "@/lib/alert";
 
 const A = "/backoffice/module/academy";
-type Tab = "records" | "sources";
+type Tab = "records" | "people" | "sources";
 
 export default function CreditsPage() {
   const [records, setRecords] = useStore("creditRecords");
+  const [cpe, setCpe] = useStore("cpeSettings");
+  const [editRules, setEditRules] = useState(false);
+  const [cycleFilter, setCycleFilter] = useState("at_risk");
   const [pharmacists] = useStore("pharmacists");
   const [courses] = useStore("courses");
   const [articles] = useStore("articles");
@@ -60,6 +65,7 @@ export default function CreditsPage() {
         crumbs={[{ label: "CPE" }]}
         actions={
           <>
+            <button className={s.ghost} type="button" onClick={() => setEditRules(true)}><Settings2 size={16} /> ตั้งค่ากฎ CPE</button>
             <button className={s.ghost} type="button" onClick={() => toast("ส่งออกรายงาน Excel (mockup)", "info")}><Download size={16} /> ส่งออกรายงาน</button>
             <button className={s.primary} type="button" onClick={submit}><Send size={16} /> ส่งรายงาน{selected.size ? ` (${selected.size})` : "ที่รอส่งทั้งหมด"}</button>
           </>
@@ -72,9 +78,10 @@ export default function CreditsPage() {
         <StatCard icon={<Users size={22} />} label="เภสัชกรที่ได้รับ" value={new Set(scoped.map((r) => r.pharmacistId)).size} />
         <StatCard icon={<BookOpen size={22} />} label="คอร์ส/บทความที่มีหน่วยกิต" value={sources.length} />
         <StatCard icon={<Send size={22} />} label="รอส่งรายงาน" value={scoped.filter((r) => r.reportStatus === "pending").length} />
+        <StatCard icon={<AlertTriangle size={22} />} label="เกินกำหนดส่ง" value={scoped.filter((r) => reportOverdueDays(r, cpe) > 0).length} hint={`ต้องส่งภายใน ${cpe.reportWithinDays} วัน`} />
       </Stats>
 
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: "records", label: "รายการหน่วยกิตที่ออก" }, { id: "sources", label: "คอร์ส / บทความที่ให้หน่วยกิต" }]} />
+      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: "records", label: "รายการหน่วยกิตที่ออก" }, { id: "people", label: "สะสมรายบุคคล" }, { id: "sources", label: "คอร์ส / บทความที่ให้หน่วยกิต" }]} />
 
       {tab === "records" && (
         <>
@@ -130,7 +137,7 @@ export default function CreditsPage() {
                       <td><Badge tone={r.type === "CPE" ? "brand" : "info"}>{r.type}</Badge></td>
                       <td className={s.center}>{r.credits}</td>
                       <td className={s.mono}>{r.conferenceCode}</td>
-                      <td>{r.reportStatus === "submitted" ? <Badge tone="success">ส่งแล้ว</Badge> : <Badge tone="warning">รอส่ง</Badge>}</td>
+                      <td>{r.reportStatus === "submitted" ? <Badge tone="success">ส่งแล้ว</Badge> : reportOverdueDays(r, cpe) > 0 ? <Badge tone="danger">เกินกำหนด {reportOverdueDays(r, cpe)} วัน</Badge> : <Badge tone="warning">รอส่ง</Badge>}</td>
                     </tr>
                   );
                 })}
@@ -139,6 +146,8 @@ export default function CreditsPage() {
           </div>
         </>
       )}
+
+      {tab === "people" && <PeopleTab cycleFilter={cycleFilter} setCycleFilter={setCycleFilter} />}
 
       {tab === "sources" && (
         <Card title="คอร์สและบทความที่ให้หน่วยกิต" sub="แก้ไขจำนวนหน่วยกิตและ Conference Code ได้ที่หน้าคอร์ส / บทความ">
@@ -161,6 +170,90 @@ export default function CreditsPage() {
           </div>
         </Card>
       )}
+      {editRules && (
+        <RulesModal
+          initial={cpe}
+          onClose={() => setEditRules(false)}
+          onSave={(v) => {
+            setCpe(v);
+            setEditRules(false);
+            toast("บันทึกกฎ CPE แล้ว");
+          }}
+        />
+      )}
     </Page>
+  );
+}
+
+function PeopleTab({ cycleFilter, setCycleFilter }: { cycleFilter: string; setCycleFilter: (v: string) => void }) {
+  const [pharmacists] = useStore("pharmacists");
+  const [records] = useStore("creditRecords");
+  const [cpe] = useStore("cpeSettings");
+  const rows = pharmacists
+    .map((p) => ({ p, cy: cpeCycle(p, records, cpe) }))
+    .filter((x) => !cycleFilter || x.cy.status === cycleFilter)
+    .sort((a, b) => a.cy.end.getTime() - b.cy.end.getTime());
+  return (
+    <>
+      <div className={s.toolbar}>
+        <select value={cycleFilter} onChange={(e) => setCycleFilter(e.target.value)}>
+          <option value="">ทุกสถานะ</option>
+          {Object.entries(CYCLE_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        </select>
+        <span className={s.muted}>เกณฑ์ {cpe.targetCredits} หน่วยกิต / รอบ {cpe.cycleYears} ปี · เตือนเมื่อเหลือ ≤ {cpe.warnMonthsBeforeEnd} เดือน · เรียงตามวันหมดรอบ</span>
+        <button className={s.ghost} type="button" style={{ marginLeft: "auto" }} onClick={() => toast(`ส่งอีเมลเตือน ${rows.length} คน (mockup)`, "info")}>ส่งอีเมลเตือน</button>
+      </div>
+      <div className={s.tableWrap}>
+        <table className={s.table}>
+          <thead><tr><th>เภสัชกร</th><th>เลข ภ.</th><th>รอบปัจจุบัน</th><th>สะสมแล้ว</th><th className={s.center}>ขาดอีก</th><th className={s.center}>เหลือเวลา</th><th>สถานะ</th></tr></thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={7} className={s.empty}>ไม่มีรายการ</td></tr>}
+            {rows.map(({ p, cy }) => (
+              <tr key={p.id}>
+                <td><Link className={s.link} href={`${A}/pharmacists/${p.id}`}>{p.name}</Link></td>
+                <td className={s.mono}>{p.license}</td>
+                <td>{dateTh(cy.start.toISOString())} – {dateTh(cy.end.toISOString())}</td>
+                <td style={{ minWidth: 150 }}><div className={s.tiny}>{cy.earned} / {cy.target}</div><Progress value={cy.percent} /></td>
+                <td className={s.center}>{cy.remaining}</td>
+                <td className={s.center}>{cy.monthsLeft} เดือน</td>
+                <td><Badge tone={CYCLE_STATUS[cy.status].tone}>{CYCLE_STATUS[cy.status].label}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className={s.tiny}>นับเฉพาะหน่วยกิตที่ได้จาก Pharmacy Academy — หน่วยกิตจากผู้จัดอื่นอยู่ในระบบของศูนย์การศึกษาต่อเนื่อง</p>
+    </>
+  );
+}
+
+function RulesModal({ initial, onClose, onSave }: { initial: CpeSettings; onClose: () => void; onSave: (v: CpeSettings) => void }) {
+  const [v, setV] = useState(initial);
+  const n = (k: keyof CpeSettings) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: Number(e.target.value) });
+  return (
+    <Modal
+      title="ตั้งค่ากฎ CPE"
+      onClose={onClose}
+      footer={
+        <>
+          <button className={s.ghost} type="button" onClick={onClose}>ยกเลิก</button>
+          <button className={s.primary} type="button" onClick={() => (v.targetCredits > 0 && v.cycleYears > 0 ? onSave(v) : toast("ค่าต้องมากกว่า 0", "warning"))}>บันทึก</button>
+        </>
+      }
+    >
+      <div className={s.stack}>
+        <div className={s.grid2}>
+          <Field label="หน่วยกิตที่ต้องสะสมต่อรอบ"><input type="number" min={1} value={v.targetCredits} onChange={n("targetCredits")} /></Field>
+          <Field label="ความยาวรอบ (ปี)"><input type="number" min={1} value={v.cycleYears} onChange={n("cycleYears")} /></Field>
+          <Field label="เตือนเมื่อเหลือเวลา (เดือน)"><input type="number" min={0} value={v.warnMonthsBeforeEnd} onChange={n("warnMonthsBeforeEnd")} /></Field>
+          <Field label="ต้องส่งรายงานภายใน (วัน หลังออกหน่วยกิต)"><input type="number" min={1} value={v.reportWithinDays} onChange={n("reportWithinDays")} /></Field>
+        </div>
+        <label className={s.check}>
+          <input type="checkbox" checked={v.requireConferenceCode} onChange={(e) => setV({ ...v, requireConferenceCode: e.target.checked })} />
+          คอร์ส/บทความ CPE ต้องมี Conference Code ก่อนเผยแพร่
+        </label>
+        <div className={s.notice}>ค่าเริ่มต้นเป็นค่าตั้งต้นของ mockup — ต้องยืนยันเกณฑ์จริงกับสภาเภสัชกรรม / ศูนย์การศึกษาต่อเนื่องทางเภสัชศาสตร์</div>
+      </div>
+    </Modal>
   );
 }

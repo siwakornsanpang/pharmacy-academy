@@ -9,7 +9,8 @@ import { Badge, Card, Cover, Field, Modal, Page, PageHeader, Progress, Segment, 
 import { QuizEditor } from "./quiz";
 import { useStore, newId } from "@/lib/store";
 import { baht, dateTh, num, STATUS_LABEL, STATUS_TONE } from "@/lib/format";
-import { confirmDialog, toast } from "@/lib/alert";
+import { confirmDialog, infoList, toast } from "@/lib/alert";
+import { articlePublishBlockers } from "@/lib/rules";
 import { BookOpen, CheckCircle2, ClipboardList } from "lucide-react";
 
 const A = "/backoffice/module/academy";
@@ -46,6 +47,7 @@ export function ArticleEditor({ initial, isNew }: { initial: Article; isNew: boo
   const [, setArticles] = useStore("articles");
   const [categories] = useStore("categories");
   const [tags] = useStore("tags");
+  const [cpeSettings] = useStore("cpeSettings");
   const [enrollments] = useStore("enrollments");
   const [pharmacists] = useStore("pharmacists");
   const [a, setA] = useState<Article>(initial);
@@ -74,9 +76,9 @@ export function ArticleEditor({ initial, isNew }: { initial: Article; isNew: boo
       setTab("content");
       return toast("กรุณากรอกชื่อบทความและเลือกหมวดหมู่", "warning");
     }
-    if (status === "published" && a.creditType !== "none" && !a.test?.questions.length) {
-      setTab("test");
-      return toast("บทความที่ให้หน่วยกิตต้องมีแบบทดสอบอย่างน้อย 1 ข้อ", "warning");
+    if ((status ?? a.status) === "published") {
+      const blockers = articlePublishBlockers(a, cpeSettings);
+      if (blockers.length) return infoList(status ? "ยังเผยแพร่ไม่ได้" : "บทความนี้เผยแพร่อยู่ บันทึกแบบนี้ไม่ได้", blockers, status ? "แก้ให้ครบแล้วกดเผยแพร่อีกครั้ง" : "ถ้าต้องการแก้ ให้ยกเลิกเผยแพร่ก่อน");
     }
     const saved: Article = { ...a, status: status ?? a.status, publishedAt: status === "published" ? a.publishedAt ?? new Date().toISOString() : a.publishedAt };
     setArticles((l) => (isNew ? [saved, ...l] : l.map((x) => (x.id === saved.id ? saved : x))));
@@ -208,7 +210,7 @@ export function ArticleEditor({ initial, isNew }: { initial: Article; isNew: boo
               {a.creditType !== "none" && (
                 <div className={s.grid2}>
                   <Field label={`จำนวน ${a.creditType} Credit`}><input type="number" step={0.5} min={0} value={a.credits} onChange={(e) => set("credits", Number(e.target.value))} /></Field>
-                  <Field label="Conference Code"><input value={a.conferenceCode} onChange={(e) => set("conferenceCode", e.target.value)} placeholder="2001-xxx-xxx-xxxx" /></Field>
+                  <Field label="Conference Code" hint="(จำเป็นก่อนเผยแพร่)"><input value={a.conferenceCode} onChange={(e) => set("conferenceCode", e.target.value)} placeholder="2001-xxx-xxx-xxxx" /></Field>
                 </div>
               )}
             </div>

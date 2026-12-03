@@ -3,6 +3,7 @@ import type {
   Category,
   Coupon,
   Course,
+  CpeSettings,
   CreditRecord,
   Enrollment,
   GradingAttempt,
@@ -100,6 +101,7 @@ export const pharmacists: Pharmacist[] = Array.from({ length: 32 }, (_, i) => {
     status: i % 9 === 4 ? "inactive" : "active",
     joinedAt: daysAgo(int(20, 600)),
     lastLoginAt: daysAgo(int(0, 30)),
+    cpeCycleStart: daysAgo(int(60, 1780)),
   };
 });
 
@@ -351,7 +353,7 @@ pharmacists.forEach((p, pi) => {
       watchPercent: completed ? 100 : progress,
       completed,
       enrolledAt: daysAgo(int(10, 180)),
-      completedAt: completed ? daysAgo(int(0, 9)) : null,
+      completedAt: completed ? daysAgo(int(0, 75)) : null,
       certificateCode: completed && c.hasCertificate ? `PA-${2026}-${String(enrollments.length + 1).padStart(5, "0")}` : null,
     });
   }
@@ -621,3 +623,12 @@ export const monthlyRevenue = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.�
   label,
   amount: i === 11 ? int(60, 90) * 1000 : int(120, 380) * 1000,
 }));
+
+// ---------- CPE settings ----------
+export const cpeSettings: CpeSettings = {
+  targetCredits: 100,
+  cycleYears: 5,
+  warnMonthsBeforeEnd: 12,
+  reportWithinDays: 30,
+  requireConferenceCode: true,
+};

@@ -17,6 +17,16 @@ export interface Pharmacist {
   status: "active" | "inactive";
   joinedAt: string;
   lastLoginAt: string;
+  cpeCycleStart: string; // วันเริ่มรอบสะสมหน่วยกิต CPE ปัจจุบัน (ผูกกับรอบต่ออายุใบอนุญาต)
+}
+
+/** กฎ CPE ที่ตั้งค่าได้ (ค่าเริ่มต้นต้องยืนยันกับสภา/ศูนย์การศึกษาต่อเนื่อง) */
+export interface CpeSettings {
+  targetCredits: number; // หน่วยกิตที่ต้องสะสมต่อรอบ
+  cycleYears: number; // ความยาวรอบ (ปี)
+  warnMonthsBeforeEnd: number; // เตือนเมื่อใกล้หมดรอบภายในกี่เดือน
+  reportWithinDays: number; // ต้องส่งรายงานภายในกี่วันหลังออกหน่วยกิต
+  requireConferenceCode: boolean; // คอร์ส/บทความ CPE ต้องมี Conference Code ก่อนเผยแพร่
 }
 
 export interface Category {

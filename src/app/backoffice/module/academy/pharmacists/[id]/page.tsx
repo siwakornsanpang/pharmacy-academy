@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Award, BookOpen, CheckCircle2, Wallet } from "lucide-react";
 import { Badge, Card, Page, PageHeader, Progress, StatCard, Stats, Tabs, s } from "@/components/ui";
+import { CYCLE_STATUS, cpeCycle } from "@/lib/rules";
 import { useStore } from "@/lib/store";
 import { baht, dateTh, GRANT_REASON_SHORT, METHOD_LABEL, ORDER_STATUS } from "@/lib/format";
 import { confirmDialog, toast } from "@/lib/alert";
@@ -20,6 +21,7 @@ export default function PharmacistDetailPage() {
   const [articles] = useStore("articles");
   const [orders] = useStore("orders");
   const [credits] = useStore("creditRecords");
+  const [cpe] = useStore("cpeSettings");
   const [tab, setTab] = useState<Tab>("learning");
 
   const p = pharmacists.find((x) => x.id === id);
@@ -30,6 +32,7 @@ export default function PharmacistDetailPage() {
   const myCredits = credits.filter((c) => c.pharmacistId === p.id);
   const refOf = (kind: string, refId: string) => (kind === "course" ? courses.find((c) => c.id === refId) : articles.find((a) => a.id === refId));
   const spent = myOrders.filter((o) => o.status === "PAID").reduce((a, o) => a + o.total, 0);
+  const cy = cpeCycle(p, credits, cpe);
 
   const toggle = async () => {
     const next = p.status === "active" ? "inactive" : "active";
@@ -68,6 +71,19 @@ export default function PharmacistDetailPage() {
             </dl>
           </div>
         </div>
+      </Card>
+
+      <Card
+        title="รอบสะสมหน่วยกิต CPE"
+        sub={`รอบปัจจุบัน ${dateTh(cy.start.toISOString())} – ${dateTh(cy.end.toISOString())} (เกณฑ์ ${cy.target} หน่วยกิต / ${cpe.cycleYears} ปี)`}
+        actions={<Badge tone={CYCLE_STATUS[cy.status].tone}>{CYCLE_STATUS[cy.status].label}</Badge>}
+      >
+        <div className={s.between} style={{ marginBottom: 6 }}>
+          <span><span className={s.statValue}>{cy.earned}</span> <span className={s.muted}>/ {cy.target} หน่วยกิต</span></span>
+          <span className={s.muted}>ขาดอีก <b>{cy.remaining}</b> หน่วยกิต · เหลือเวลา <b>{cy.monthsLeft}</b> เดือน</span>
+        </div>
+        <Progress value={cy.percent} />
+        <p className={s.tiny} style={{ marginBottom: 0 }}>นับเฉพาะหน่วยกิตจาก Pharmacy Academy — หน่วยกิตจากผู้จัดอื่นอยู่ในระบบของศูนย์การศึกษาต่อเนื่อง</p>
       </Card>
 
       <Stats>
