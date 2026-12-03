@@ -49,6 +49,7 @@ export function ArticleEditor({ initial, isNew }: { initial: Article; isNew: boo
   const [categories] = useStore("categories");
   const [tags] = useStore("tags");
   const [cpeSettings] = useStore("cpeSettings");
+  const [courses] = useStore("courses");
   const [enrollments] = useStore("enrollments");
   const [pharmacists] = useStore("pharmacists");
   const [a, setA] = useState<Article>(initial);
@@ -90,6 +91,8 @@ export function ArticleEditor({ initial, isNew }: { initial: Article; isNew: boo
   };
 
   const remove = async () => {
+    const usedIn = courses.filter((c) => c.lessons.some((l) => l.articleId === a.id));
+    if (usedIn.length) return infoList("ลบไม่ได้ บทความนี้ถูกใช้เป็นบทเรียนในคอร์ส", usedIn.map((c) => c.title), "นำออกจากบทเรียนก่อน หรือกด “คัดลอกมาแก้เอง” ในบทเรียนนั้น");
     if (a.views > 0) {
       if (await confirmDialog("บทความนี้มีผู้อ่านแล้ว ลบถาวรไม่ได้", "ต้องการย้ายไปเก็บถาวรแทนหรือไม่?", true)) save("archived");
       return;

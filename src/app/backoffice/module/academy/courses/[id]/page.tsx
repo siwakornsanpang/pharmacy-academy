@@ -209,7 +209,7 @@ function CourseDetail() {
                       {l.type === "article" ? (
                         <>
                           <Badge tone="info">บทความ</Badge>
-                          <span className={s.tiny}>📄 อ่านประมาณ {l.readMinutes ?? 5} นาที</span>
+                          <span className={s.tiny}>📄 {l.articleId ? "ดึงจากบทความ · " : "เขียนในบทเรียน · "}อ่านประมาณ {l.readMinutes ?? 5} นาที</span>
                         </>
                       ) : (
                         <>
@@ -268,11 +268,29 @@ function AddLessonModal({ onClose, onSave }: { onClose: () => void; onSave: (l: 
   const [description, setDescription] = useState("");
   const [videoId, setVideoId] = useState("");
   const [type, setType] = useState<LessonType>("video");
+  const [articles] = useStore("articles");
+  const [articleSource, setArticleSource] = useState<"existing" | "new">("existing");
+  const [articleId, setArticleId] = useState("");
+  const picked = articles.find((a) => a.id === articleId);
   const save = () => {
-    if (!title.trim()) return toast("กรุณากรอกชื่อบทเรียน", "warning");
+    if (type === "article" && articleSource === "existing" && !picked) return toast("กรุณาเลือกบทความ", "warning");
+    const finalTitle = title.trim() || (type === "article" && picked ? picked.title : "");
+    if (!finalTitle) return toast("กรุณากรอกชื่อบทเรียน", "warning");
     onSave(
       type === "article"
-        ? { id: newId("lesson"), type, title, description, videoId: null, content: "<p>เริ่มเขียนเนื้อหาบทเรียนที่นี่...</p>", readMinutes: 5, documents: [], videoQuestions: [], quiz: null }
+        ? {
+            id: newId("lesson"),
+            type,
+            title: finalTitle,
+            description: description || (picked?.excerpt ?? ""),
+            videoId: null,
+            articleId: articleSource === "existing" ? articleId : null,
+            content: "",
+            readMinutes: picked?.readMinutes ?? 5,
+            documents: [],
+            videoQuestions: [],
+            quiz: null,
+          }
         : { id: newId("lesson"), type, title, description, videoId: videoId || null, documents: [], videoQuestions: [], quiz: null },
     );
   };
@@ -283,7 +301,7 @@ function AddLessonModal({ onClose, onSave }: { onClose: () => void; onSave: (l: 
       footer={
         <>
           <button className={s.ghost} type="button" onClick={onClose}>ยกเลิก</button>
-          <button className={s.primary} type="button" onClick={save}>{type === "article" ? "เพิ่มและไปเขียนเนื้อหา" : "เพิ่มและไปตั้งค่าคำถาม"}</button>
+          <button className={s.primary} type="button" onClick={save}>{type === "article" ? (articleSource === "existing" ? "เพิ่มบทเรียน" : "เพิ่มและไปเขียนเนื้อหา") : "เพิ่มและไปตั้งค่าคำถาม"}</button>
         </>
       }
     >
@@ -301,7 +319,33 @@ function AddLessonModal({ onClose, onSave }: { onClose: () => void; onSave: (l: 
         <p className={s.tiny} style={{ margin: 0 }}>
           {type === "video" ? "ดูวิดีโอ + คำถามระหว่างดู + คำถามท้ายบท" : "อ่านเนื้อหาบนหน้าเว็บ + คำถามท้ายบท (ไม่มีวิดีโอ)"}
         </p>
-        <Field label="ชื่อบทเรียน *"><input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        {type === "article" && (
+          <>
+            <Field label="เนื้อหาบทความ">
+              <Segment<"existing" | "new">
+                value={articleSource}
+                onChange={setArticleSource}
+                options={[
+                  { id: "existing", label: "ดึงจากบทความที่มีอยู่" },
+                  { id: "new", label: "เขียนใหม่ในบทเรียนนี้" },
+                ]}
+              />
+            </Field>
+            {articleSource === "existing" && (
+              <Field label="เลือกบทความ *" hint="(จากเมนูบทความ — แก้ที่บทความต้นฉบับแล้วบทเรียนนี้เปลี่ยนตาม)">
+                <select value={articleId} onChange={(e) => setArticleId(e.target.value)}>
+                  <option value="">— เลือกบทความ —</option>
+                  {articles.filter((a) => a.status !== "archived").map((a) => (
+                    <option key={a.id} value={a.id}>{a.title}{a.status === "draft" ? " (ฉบับร่าง)" : ""}</option>
+                  ))}
+                </select>
+              </Field>
+            )}
+          </>
+        )}
+        <Field label={type === "article" && articleSource === "existing" ? "ชื่อบทเรียน" : "ชื่อบทเรียน *"} hint={type === "article" && articleSource === "existing" ? "(เว้นว่าง = ใช้ชื่อบทความ)" : undefined}>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={picked?.title ?? ""} />
+        </Field>
         <Field label="คำอธิบาย"><textarea value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
         {type === "video" && (
           <Field label="วิดีโอจากคลัง" hint="(อัปโหลดใหม่ได้ที่เมนูคลังวิดีโอ)">

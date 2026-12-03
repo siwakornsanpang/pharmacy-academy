@@ -82,7 +82,9 @@ export interface Lesson {
   title: string;
   description: string;
   videoId: string | null;
-  /** เนื้อหาบทความ (HTML) — ใช้เมื่อ type = "article" */
+  /** บทความที่ดึงมาจากเมนูบทความ (ลิงก์ — แก้ที่บทความต้นฉบับแล้วบทเรียนเปลี่ยนตาม) */
+  articleId?: string | null;
+  /** เนื้อหาที่เขียนเองในบทเรียน (HTML) — ใช้เมื่อ type = "article" และไม่ได้ดึงจากบทความ */
   content?: string;
   readMinutes?: number;
   documents: LessonDocument[];

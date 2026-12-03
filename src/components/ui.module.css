@@ -458,3 +458,5 @@
   .grid2, .grid3, .grid21 { grid-template-columns: 1fr; }
   .stepper { flex-direction: column; }
 }
+.editorArea:empty::before { content: attr(data-placeholder); color: #b3ae93; pointer-events: none; }
+.linkedBox { border: 1px solid #e6e1cc; border-radius: 12px; background: #fdfcf7; padding: 1rem 1.2rem; max-height: 460px; overflow: auto; }

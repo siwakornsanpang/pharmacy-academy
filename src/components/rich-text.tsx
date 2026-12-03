@@ -6,7 +6,7 @@ import { s } from "./ui";
 import { toast } from "@/lib/alert";
 
 /** ตัวแก้ไขข้อความแบบง่าย (mockup) — ระบบจริงใช้ Quill แบบเดียวกับ backoffice สภา */
-export function RichTextEditor({ value, onChange, minHeight = 320 }: { value: string; onChange: (html: string) => void; minHeight?: number }) {
+export function RichTextEditor({ value, onChange, minHeight = 320, placeholder = "เริ่มพิมพ์เนื้อหาที่นี่..." }: { value: string; onChange: (html: string) => void; minHeight?: number; placeholder?: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
   // ใส่ค่าเริ่มต้นครั้งเดียว (ไม่เขียนทับขณะพิมพ์ เพื่อไม่ให้เคอร์เซอร์กระโดด)
@@ -37,9 +37,15 @@ export function RichTextEditor({ value, onChange, minHeight = 320 }: { value: st
         ref={ref}
         className={`${s.editorArea} ${s.articleBody}`}
         style={{ minHeight }}
+        data-placeholder={placeholder}
         contentEditable
         suppressContentEditableWarning
-        onInput={(e) => onChange((e.target as HTMLDivElement).innerHTML)}
+        onInput={(e) => {
+          const el = e.target as HTMLDivElement;
+          // ลบ <br> ค้างเมื่อผู้ใช้ลบข้อความหมด เพื่อให้ placeholder กลับมา
+          if (!el.textContent?.trim() && !el.querySelector("img")) el.innerHTML = "";
+          onChange(el.innerHTML);
+        }}
       />
     </div>
   );

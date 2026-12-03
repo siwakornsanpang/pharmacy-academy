@@ -10,7 +10,8 @@ import { lessonHasContent } from "@/lib/rules";
 import { QuestionList, QuestionModal, QuizEditor, blankQuestion } from "@/components/quiz";
 import { useStore, newId } from "@/lib/store";
 import { duration } from "@/lib/format";
-import { infoList, toast } from "@/lib/alert";
+import { confirmDialog, infoList, toast } from "@/lib/alert";
+import Link from "next/link";
 
 const A = "/backoffice/module/academy";
 
@@ -278,7 +279,24 @@ function ArticleLessonEditor({
   update: (patch: Partial<Lesson>) => void;
 }) {
   const [preview, setPreview] = useState(false);
-  const hasContent = lessonHasContent(lesson.content);
+  const [articles] = useStore("articles");
+  const linked = articles.find((a) => a.id === lesson.articleId) ?? null;
+  const bodyHtml = linked ? linked.content : lesson.content ?? "";
+  const hasContent = linked ? true : lessonHasContent(lesson.content);
+  const [picking, setPicking] = useState(false);
+
+  const copyToLesson = async () => {
+    if (!linked) return;
+    if (!(await confirmDialog("คัดลอกเนื้อหามาแก้ในบทเรียนนี้?", "หลังคัดลอก บทเรียนจะไม่เปลี่ยนตามบทความต้นฉบับอีก"))) return;
+    update({ articleId: null, content: linked.content });
+    toast("คัดลอกเนื้อหามาแล้ว — แก้ไขได้เลย");
+  };
+  const copyTest = async () => {
+    if (!linked?.test?.questions.length) return toast("บทความนี้ไม่มีแบบทดสอบ", "info");
+    if (lesson.quiz?.questions.length && !(await confirmDialog("แทนที่คำถามท้ายบทเดิม?", undefined, true))) return;
+    update({ quiz: { ...linked.test, maxAttempts: linked.test.maxAttempts, questions: linked.test.questions.map((q) => ({ ...q, id: newId("q") })) } });
+    toast(`คัดลอกคำถาม ${linked.test.questions.length} ข้อมาแล้ว`);
+  };
   return (
     <Page wide>
       <PageHeader
@@ -293,9 +311,36 @@ function ArticleLessonEditor({
       />
       <div className={s.grid21}>
         <div>
-          <Card title="เนื้อหาบทความ" sub="ผู้เรียนอ่านบนหน้าเว็บ แล้วกด “อ่านจบแล้ว” เพื่อไปทำคำถามท้ายบท">
-            <RichTextEditor value={lesson.content ?? ""} onChange={(html) => update({ content: html })} />
-          </Card>
+          {linked ? (
+            <Card
+              title="เนื้อหาบทความ (ดึงจากบทความ)"
+              sub={`ต้นฉบับ: ${linked.title} — แก้ที่บทความต้นฉบับแล้วบทเรียนนี้เปลี่ยนตาม`}
+              actions={
+                <>
+                  <Link className={`${s.ghost} ${s.small}`} href={`${A}/articles/${linked.id}`}>แก้ไขบทความต้นฉบับ</Link>
+                  <button className={`${s.ghost} ${s.small}`} type="button" onClick={() => setPicking(true)}>เปลี่ยนบทความ</button>
+                  <button className={`${s.ghost} ${s.small}`} type="button" onClick={copyToLesson}>คัดลอกมาแก้เอง</button>
+                </>
+              }
+            >
+              {linked.status !== "published" && <div className={s.notice} style={{ marginBottom: 10 }}>บทความต้นฉบับยังเป็น “{linked.status === "draft" ? "ฉบับร่าง" : "เก็บถาวร"}” — ผู้เรียนในคอร์สยังอ่านได้ตามปกติ</div>}
+              <div className={`${s.linkedBox} ${s.articleBody}`} dangerouslySetInnerHTML={{ __html: linked.content }} />
+            </Card>
+          ) : (
+            <Card
+              title="เนื้อหาบทความ"
+              sub="ผู้เรียนอ่านบนหน้าเว็บ แล้วกด “อ่านจบแล้ว” เพื่อไปทำคำถามท้ายบท"
+              actions={<button className={`${s.ghost} ${s.small}`} type="button" onClick={() => setPicking(true)}>ดึงจากบทความที่มีอยู่</button>}
+            >
+              <RichTextEditor key={lesson.id + String(lesson.articleId)} value={lesson.content ?? ""} onChange={(html) => update({ content: html })} placeholder="เริ่มเขียนเนื้อหาบทเรียนที่นี่..." />
+            </Card>
+          )}
+          {linked?.test?.questions.length ? (
+            <div className={s.notice} style={{ marginBottom: "1.1rem" }}>
+              บทความต้นฉบับมีแบบทดสอบ {linked.test.questions.length} ข้อ{" "}
+              <button className={`${s.ghost} ${s.small}`} type="button" onClick={copyTest}>ใช้เป็นคำถามท้ายบท</button>
+            </div>
+          ) : null}
           <QuizEditor
             title="คำถามท้ายบท"
             sub="ทำหลังอ่านจบ — ต้องผ่านจึงจะไปบทถัดไปได้"
@@ -355,13 +400,56 @@ function ArticleLessonEditor({
       {preview && (
         <Modal title={`พรีวิว — บทที่ ${idx + 1}: ${lesson.title}`} onClose={() => setPreview(false)} wide>
           <p className={s.tiny} style={{ marginTop: 0 }}>อ่านประมาณ {lesson.readMinutes ?? 5} นาที</p>
-          <div className={s.articleBody} dangerouslySetInnerHTML={{ __html: lesson.content ?? "" }} />
+          <div className={s.articleBody} dangerouslySetInnerHTML={{ __html: bodyHtml }} />
           <div className={s.between} style={{ marginTop: 16 }}>
             <span className={s.muted}>{lesson.quiz?.questions.length ? `ต่อไป: คำถามท้ายบท ${lesson.quiz.questions.length} ข้อ` : "ไม่มีคำถามท้ายบท"}</span>
             <button className={s.primary} type="button" onClick={() => setPreview(false)}>อ่านจบแล้ว</button>
           </div>
         </Modal>
       )}
+
+      {picking && (
+        <PickArticleModal
+          current={lesson.articleId ?? null}
+          onClose={() => setPicking(false)}
+          onPick={(id) => {
+            const a = articles.find((x) => x.id === id);
+            update({ articleId: id, readMinutes: a?.readMinutes ?? lesson.readMinutes });
+            setPicking(false);
+            toast("ดึงบทความมาแล้ว");
+          }}
+        />
+      )}
     </Page>
+  );
+}
+
+function PickArticleModal({ current, onClose, onPick }: { current: string | null; onClose: () => void; onPick: (id: string) => void }) {
+  const [articles] = useStore("articles");
+  const [q, setQ] = useState("");
+  const rows = articles.filter((a) => a.status !== "archived" && a.title.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <Modal title="เลือกบทความ" onClose={onClose} wide>
+      <div className={s.stack}>
+        <input className={s.input} autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อบทความ" />
+        <div className={s.tableWrap}>
+          <table className={s.table}>
+            <thead><tr><th>บทความ</th><th>สถานะ</th><th className={s.center}>แบบทดสอบ</th><th></th></tr></thead>
+            <tbody>
+              {rows.map((a) => (
+                <tr key={a.id}>
+                  <td>{a.title}<div className={s.tiny}>{a.author} · อ่าน {a.readMinutes} นาที</div></td>
+                  <td><Badge tone={a.status === "published" ? "success" : "warning"}>{a.status === "published" ? "เผยแพร่" : "ฉบับร่าง"}</Badge></td>
+                  <td className={s.center}>{a.test?.questions.length ? `${a.test.questions.length} ข้อ` : "—"}</td>
+                  <td className={s.right}>
+                    {a.id === current ? <Badge tone="muted">ใช้อยู่</Badge> : <button className={`${s.primary} ${s.small}`} type="button" onClick={() => onPick(a.id)}>เลือก</button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </Modal>
   );
 }
