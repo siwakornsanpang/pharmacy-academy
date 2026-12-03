@@ -17,8 +17,8 @@ export function coursePublishChecks(c: Course, videos: Video[], cpe?: CpeSetting
   const checks: ReadinessCheck[] = [
     { label: "มีบทเรียนอย่างน้อย 1 บท", ok: c.lessons.length > 0 },
     {
-      label: "ทุกบทเรียนเลือกวิดีโอที่พร้อมใช้งานแล้ว",
-      ok: c.lessons.length > 0 && c.lessons.every((l) => ready(l.videoId)),
+      label: "ทุกบทเรียนมีเนื้อหาพร้อม (บทวิดีโอ: วิดีโอพร้อมใช้งาน / บทความ: มีเนื้อหา)",
+      ok: c.lessons.length > 0 && c.lessons.every((l) => (l.type === "article" ? lessonHasContent(l.content) : ready(l.videoId))),
     },
   ];
   if (c.creditType === "CPE") {
@@ -150,4 +150,10 @@ export function reportOverdueDays(r: CreditRecord, cpe: CpeSettings, now = new D
   if (r.reportStatus !== "pending") return 0;
   const days = Math.floor((now.getTime() - new Date(r.earnedAt).getTime()) / (1000 * 60 * 60 * 24));
   return Math.max(0, days - cpe.reportWithinDays);
+}
+
+/** บทความมีเนื้อหาจริง (ไม่ใช่แค่ข้อความตั้งต้นหรือแท็กว่าง) */
+export function lessonHasContent(html?: string) {
+  const text = (html ?? "").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+  return text.length > 0 && text !== "เริ่มเขียนเนื้อหาบทเรียนที่นี่...";
 }

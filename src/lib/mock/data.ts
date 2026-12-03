@@ -217,6 +217,25 @@ videos.push(
   { id: "vid-18", name: "อัปโหลดใหม่_ไม่มีชื่อ", categoryId: "cat-1", courseId: null, durationSec: 0, status: "PROCESSING", provider: "VIMEO", resourceId: "900099002", createdAt: daysAgo(0) },
 );
 
+// บทเรียนแบบบทความ (ตัวอย่างในคอร์สที่ 1 และ 3) — แทรกเป็นบทที่ 2
+function withArticleLesson(seedIdx: number, lessons: Lesson[]): Lesson[] {
+  if (seedIdx !== 0 && seedIdx !== 2) return lessons;
+  const art: Lesson = {
+    id: `course-${seedIdx + 1}-la`,
+    type: "article",
+    title: seedIdx === 0 ? "บทอ่าน: สรุปแนวทางเวชปฏิบัติโรคเบาหวาน" : "บทอ่าน: เทคนิคการซักประวัติ 5 ขั้นตอน",
+    description: "บทความสรุปให้อ่านก่อนเข้าบทถัดไป",
+    videoId: null,
+    content:
+      "<h2>ประเด็นสำคัญ</h2><p>สรุปเนื้อหาหลักที่เภสัชกรควรรู้ก่อนเข้าสู่บทถัดไป อ่านประมาณ 8 นาที</p><ul><li>เป้าหมายการรักษา</li><li>การเลือกยาเบื้องต้น</li><li>การติดตามผลและอาการไม่พึงประสงค์</li></ul><h3>ตัวอย่างกรณีศึกษา</h3><p>ผู้ป่วยชาย 58 ปี มารับยาต่อเนื่อง ... (เนื้อหาตัวอย่าง)</p>",
+    readMinutes: 8,
+    documents: [],
+    videoQuestions: [],
+    quiz: quiz([tf("ควรติดตามผลการรักษาทุกครั้งที่ผู้ป่วยมารับยา", true), mcq("ข้อใดเป็นเป้าหมายหลักที่กล่าวถึงในบทอ่าน?", ["ข้อ ก", "ข้อ ข", "ข้อ ค"], 0)], 60, null),
+  };
+  return [lessons[0], art, ...lessons.slice(1)].map((l, i) => (l.type === "article" ? l : { ...l, title: l.title.replace(/^บทที่ \d+:/, `บทที่ ${i + 1}:`) }));
+}
+
 function buildLessons(seedIdx: number, videoIdx: number[]): Lesson[] {
   return videoIdx.map((vi, li) => {
     const v = videos[vi];
@@ -274,7 +293,7 @@ export const courses: Course[] = courseSeeds.map((c, i) => {
     createdAt: daysAgo(int(60, 400)),
     updatedAt: daysAgo(int(0, 30)),
     publishedAt: c.status === "draft" ? null : daysAgo(int(30, 300)),
-    lessons: buildLessons(i, c.videoIdx),
+    lessons: withArticleLesson(i, buildLessons(i, c.videoIdx)),
     exam:
       c.status === "draft" && i === 7
         ? null

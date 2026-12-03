@@ -4,8 +4,8 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp, Archive, FileText, HelpCircle, ListChecks, Pencil, Plus, Send, Trash2, Undo2, Video as VideoIcon } from "lucide-react";
-import type { Course, Lesson } from "@/lib/mock/types";
-import { Badge, Card, Cover, Field, Modal, Page, PageHeader, Progress, StatCard, Stats, Tabs, s } from "@/components/ui";
+import type { Course, Lesson, LessonType } from "@/lib/mock/types";
+import { Badge, Card, Cover, Field, Modal, Page, PageHeader, Segment, StatCard, Stats, Tabs, s } from "@/components/ui";
 import { QuizEditor } from "@/components/quiz";
 import { LearnersPanel } from "@/components/learners-panel";
 import { codesText } from "@/components/activity-codes";
@@ -184,7 +184,7 @@ function CourseDetail() {
         <Card title="รายละเอียดคอร์ส" actions={<Link className={s.link} href={`${A}/courses/${c.id}/edit`}>แก้ไข</Link>}>
           <p style={{ whiteSpace: "pre-line", margin: 0 }}>{c.details || "—"}</p>
           <div className={s.notice} style={{ marginTop: "1rem" }}>
-            เงื่อนไขจบคอร์ส: ดูวิดีโอครบทุกบท + ตอบคำถามระหว่างวิดีโอ + ผ่านคำถามท้ายบท (ถ้ามี) + สอบผ่านแบบทดสอบท้ายคอร์ส ≥ {c.exam?.passPercent ?? "—"}%
+            เงื่อนไขจบคอร์ส: ดูวิดีโอ / อ่านบทความครบทุกบท + ตอบคำถามระหว่างวิดีโอ + ผ่านคำถามท้ายบท (ถ้ามี) + สอบผ่านแบบทดสอบท้ายคอร์ส ≥ {c.exam?.passPercent ?? "—"}%
             {c.hasCertificate && " → ออกใบรับรอง"} {c.creditType !== "none" && `และได้รับ ${c.credits} ${c.creditType}`}
           </div>
         </Card>
@@ -206,8 +206,18 @@ function CourseDetail() {
                   <div style={{ flex: 1 }}>
                     <Link className={s.link} href={`${A}/courses/${c.id}/lessons/${l.id}`}>{l.title}</Link>
                     <div className={s.row} style={{ marginTop: 4 }}>
-                      <span className={s.tiny}>🎬 {v ? `${v.name} · ${duration(v.durationSec)}` : "ยังไม่ได้เลือกวิดีโอ"}</span>
-                      <Badge tone={l.videoQuestions.length ? "info" : "muted"}>คำถามระหว่างวิดีโอ {l.videoQuestions.length}</Badge>
+                      {l.type === "article" ? (
+                        <>
+                          <Badge tone="info">บทความ</Badge>
+                          <span className={s.tiny}>📄 อ่านประมาณ {l.readMinutes ?? 5} นาที</span>
+                        </>
+                      ) : (
+                        <>
+                          <Badge tone="brand">วิดีโอ</Badge>
+                          <span className={s.tiny}>🎬 {v ? `${v.name} · ${duration(v.durationSec)}` : "ยังไม่ได้เลือกวิดีโอ"}</span>
+                          <Badge tone={l.videoQuestions.length ? "info" : "muted"}>คำถามระหว่างวิดีโอ {l.videoQuestions.length}</Badge>
+                        </>
+                      )}
                       <Badge tone={l.quiz ? "brand" : "muted"}>{l.quiz ? `คำถามท้ายบท ${l.quiz.questions.length} ข้อ` : "ไม่มีคำถามท้ายบท"}</Badge>
                       <Badge tone="muted">เอกสาร {l.documents.length}</Badge>
                     </div>
@@ -257,9 +267,14 @@ function AddLessonModal({ onClose, onSave }: { onClose: () => void; onSave: (l: 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [videoId, setVideoId] = useState("");
+  const [type, setType] = useState<LessonType>("video");
   const save = () => {
     if (!title.trim()) return toast("กรุณากรอกชื่อบทเรียน", "warning");
-    onSave({ id: newId("lesson"), title, description, videoId: videoId || null, documents: [], videoQuestions: [], quiz: null });
+    onSave(
+      type === "article"
+        ? { id: newId("lesson"), type, title, description, videoId: null, content: "<p>เริ่มเขียนเนื้อหาบทเรียนที่นี่...</p>", readMinutes: 5, documents: [], videoQuestions: [], quiz: null }
+        : { id: newId("lesson"), type, title, description, videoId: videoId || null, documents: [], videoQuestions: [], quiz: null },
+    );
   };
   return (
     <Modal
@@ -268,19 +283,34 @@ function AddLessonModal({ onClose, onSave }: { onClose: () => void; onSave: (l: 
       footer={
         <>
           <button className={s.ghost} type="button" onClick={onClose}>ยกเลิก</button>
-          <button className={s.primary} type="button" onClick={save}>เพิ่มและไปตั้งค่าคำถาม</button>
+          <button className={s.primary} type="button" onClick={save}>{type === "article" ? "เพิ่มและไปเขียนเนื้อหา" : "เพิ่มและไปตั้งค่าคำถาม"}</button>
         </>
       }
     >
       <div className={s.stack}>
+        <Field label="ประเภทบทเรียน">
+          <Segment<LessonType>
+            value={type}
+            onChange={setType}
+            options={[
+              { id: "video", label: "🎬 วิดีโอ" },
+              { id: "article", label: "📄 บทความ" },
+            ]}
+          />
+        </Field>
+        <p className={s.tiny} style={{ margin: 0 }}>
+          {type === "video" ? "ดูวิดีโอ + คำถามระหว่างดู + คำถามท้ายบท" : "อ่านเนื้อหาบนหน้าเว็บ + คำถามท้ายบท (ไม่มีวิดีโอ)"}
+        </p>
         <Field label="ชื่อบทเรียน *"><input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
         <Field label="คำอธิบาย"><textarea value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-        <Field label="วิดีโอจากคลัง" hint="(อัปโหลดใหม่ได้ที่เมนูคลังวิดีโอ)">
-          <select value={videoId} onChange={(e) => setVideoId(e.target.value)}>
-            <option value="">— เลือกภายหลัง —</option>
-            {videos.filter((v) => v.status === "READY").map((v) => <option key={v.id} value={v.id}>{v.name} ({duration(v.durationSec)})</option>)}
-          </select>
-        </Field>
+        {type === "video" && (
+          <Field label="วิดีโอจากคลัง" hint="(อัปโหลดใหม่ได้ที่เมนูคลังวิดีโอ)">
+            <select value={videoId} onChange={(e) => setVideoId(e.target.value)}>
+              <option value="">— เลือกภายหลัง —</option>
+              {videos.filter((v) => v.status === "READY").map((v) => <option key={v.id} value={v.id}>{v.name} ({duration(v.durationSec)})</option>)}
+            </select>
+          </Field>
+        )}
       </div>
     </Modal>
   );

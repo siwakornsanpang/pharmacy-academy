@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { CheckCircle2, Circle, FileText, Pause, Play, Plus, Trash2, Upload } from "lucide-react";
+import { CheckCircle2, Circle, Eye, FileText, Pause, Play, Plus, Trash2, Upload } from "lucide-react";
 import type { Lesson, Question } from "@/lib/mock/types";
-import { Badge, Card, Field, Page, PageHeader, s } from "@/components/ui";
+import { Badge, Card, Field, Modal, Page, PageHeader, s } from "@/components/ui";
+import { RichTextEditor } from "@/components/rich-text";
+import { lessonHasContent } from "@/lib/rules";
 import { QuestionList, QuestionModal, QuizEditor, blankQuestion } from "@/components/quiz";
 import { useStore, newId } from "@/lib/store";
 import { duration } from "@/lib/format";
@@ -56,6 +58,10 @@ export default function LessonEditorPage() {
     setCourses((list) =>
       list.map((c) => (c.id === course.id ? { ...c, updatedAt: new Date().toISOString(), lessons: c.lessons.map((l) => (l.id === lesson.id ? { ...l, ...patch } : l)) } : c)),
     );
+
+  if (lesson.type === "article") {
+    return <ArticleLessonEditor courseId={course.id} courseTitle={course.title} lesson={lesson} idx={idx} update={update} />;
+  }
 
   const seek = (sec: number) => {
     setTime(Math.max(0, Math.min(total, sec)));
@@ -250,6 +256,111 @@ export default function LessonEditorPage() {
             toast("เพิ่มคำถามแล้ว");
           }}
         />
+      )}
+    </Page>
+  );
+}
+
+// ---------------------------------------------------------------
+// บทเรียนแบบบทความ — อ่านเนื้อหาบนหน้าเว็บ + คำถามท้ายบท (ไม่มีวิดีโอ / คำถามระหว่างดู)
+// ---------------------------------------------------------------
+function ArticleLessonEditor({
+  courseId,
+  courseTitle,
+  lesson,
+  idx,
+  update,
+}: {
+  courseId: string;
+  courseTitle: string;
+  lesson: Lesson;
+  idx: number;
+  update: (patch: Partial<Lesson>) => void;
+}) {
+  const [preview, setPreview] = useState(false);
+  const hasContent = lessonHasContent(lesson.content);
+  return (
+    <Page wide>
+      <PageHeader
+        title={`บทที่ ${idx + 1}: แก้ไขบทเรียน (บทความ)`}
+        subtitle="เขียนเนื้อหาให้ผู้เรียนอ่าน และตั้งคำถามท้ายบท — บันทึกอัตโนมัติ"
+        crumbs={[
+          { label: "คอร์สเรียน", href: `${A}/courses` },
+          { label: courseTitle, href: `${A}/courses/${courseId}?tab=lessons` },
+          { label: `บทที่ ${idx + 1}` },
+        ]}
+        actions={<button className={s.ghost} type="button" onClick={() => setPreview(true)}><Eye size={16} /> พรีวิวมุมมองผู้เรียน</button>}
+      />
+      <div className={s.grid21}>
+        <div>
+          <Card title="เนื้อหาบทความ" sub="ผู้เรียนอ่านบนหน้าเว็บ แล้วกด “อ่านจบแล้ว” เพื่อไปทำคำถามท้ายบท">
+            <RichTextEditor value={lesson.content ?? ""} onChange={(html) => update({ content: html })} />
+          </Card>
+          <QuizEditor
+            title="คำถามท้ายบท"
+            sub="ทำหลังอ่านจบ — ต้องผ่านจึงจะไปบทถัดไปได้"
+            quiz={lesson.quiz}
+            onChange={(quiz) => update({ quiz })}
+            showTimeLimit={false}
+            emptyAction="เพิ่มคำถามท้ายบท"
+          />
+        </div>
+        <div>
+          <Card title="ข้อมูลบทเรียน">
+            <div className={s.stack}>
+              <Field label="ประเภท"><div><Badge tone="info">📄 บทความ</Badge></div></Field>
+              <Field label="ชื่อบทเรียน"><input value={lesson.title} onChange={(e) => update({ title: e.target.value })} /></Field>
+              <Field label="คำอธิบาย"><textarea value={lesson.description} onChange={(e) => update({ description: e.target.value })} /></Field>
+              <Field label="เวลาอ่านโดยประมาณ (นาที)">
+                <input type="number" min={1} value={lesson.readMinutes ?? 5} onChange={(e) => update({ readMinutes: Number(e.target.value) })} />
+              </Field>
+            </div>
+          </Card>
+          <Card
+            title="เอกสารประกอบ"
+            actions={
+              <button
+                className={`${s.ghost} ${s.small}`}
+                type="button"
+                onClick={() => {
+                  update({ documents: [...lesson.documents, { id: newId("doc"), name: `เอกสารประกอบ_${lesson.documents.length + 1}.pdf`, sizeKb: 900 }] });
+                  toast("อัปโหลดเอกสารแล้ว (mockup)");
+                }}
+              >
+                <Upload size={14} /> อัปโหลด
+              </button>
+            }
+          >
+            {lesson.documents.length === 0 && <p className={s.muted}>ยังไม่มีเอกสาร (PDF, PPT, DOC)</p>}
+            {lesson.documents.map((d) => (
+              <div key={d.id} className={s.listItem}>
+                <FileText size={18} color="#737300" />
+                <div style={{ flex: 1 }}>{d.name}</div>
+                <button className={`${s.iconBtn} ${s.dangerIcon}`} type="button" onClick={() => update({ documents: lesson.documents.filter((x) => x.id !== d.id) })}>
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            ))}
+          </Card>
+          <Card title="สรุปบทเรียน">
+            <div className={s.stack}>
+              <div className={s.between}><span>เนื้อหา</span>{hasContent ? <Badge tone="success"><CheckCircle2 size={12} /> มีแล้ว</Badge> : <Badge tone="warning">ยังไม่ได้เขียน</Badge>}</div>
+              <div className={s.between}><span>คำถามท้ายบท</span><b>{lesson.quiz ? `${lesson.quiz.questions.length} ข้อ` : "—"}</b></div>
+              <div className={s.between}><span>เอกสาร</span><b>{lesson.documents.length}</b></div>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {preview && (
+        <Modal title={`พรีวิว — บทที่ ${idx + 1}: ${lesson.title}`} onClose={() => setPreview(false)} wide>
+          <p className={s.tiny} style={{ marginTop: 0 }}>อ่านประมาณ {lesson.readMinutes ?? 5} นาที</p>
+          <div className={s.articleBody} dangerouslySetInnerHTML={{ __html: lesson.content ?? "" }} />
+          <div className={s.between} style={{ marginTop: 16 }}>
+            <span className={s.muted}>{lesson.quiz?.questions.length ? `ต่อไป: คำถามท้ายบท ${lesson.quiz.questions.length} ข้อ` : "ไม่มีคำถามท้ายบท"}</span>
+            <button className={s.primary} type="button" onClick={() => setPreview(false)}>อ่านจบแล้ว</button>
+          </div>
+        </Modal>
       )}
     </Page>
   );

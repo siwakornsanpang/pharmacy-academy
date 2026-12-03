@@ -73,11 +73,18 @@ export interface LessonDocument {
   sizeKb: number;
 }
 
+export type LessonType = "video" | "article";
+
 export interface Lesson {
   id: string;
+  /** ประเภทบทเรียน: วิดีโอ (ค่าเริ่มต้น) หรือบทความให้อ่าน */
+  type?: LessonType;
   title: string;
   description: string;
   videoId: string | null;
+  /** เนื้อหาบทความ (HTML) — ใช้เมื่อ type = "article" */
+  content?: string;
+  readMinutes?: number;
   documents: LessonDocument[];
   videoQuestions: Question[];
   quiz: QuizSettings | null;
