@@ -7,7 +7,8 @@ import type { Course, CreditType } from "@/lib/mock/types";
 import { Badge, Card, Cover, Field, Segment, s } from "./ui";
 import { useStore, newId } from "@/lib/store";
 import { baht, dateTh, duration, toDateInput } from "@/lib/format";
-import { toast } from "@/lib/alert";
+import { infoList, toast } from "@/lib/alert";
+import { coursePublishBlockers } from "@/lib/rules";
 
 const A = "/backoffice/module/academy";
 const STEPS = ["ข้อมูลพื้นฐานของคอร์ส", "ราคา / CPE / วิดีโอตัวอย่าง", "การตั้งค่าเปิดเรียน", "ตรวจสอบก่อนบันทึก"];
@@ -77,6 +78,10 @@ export function CourseForm({ initial, isNew }: { initial: Course; isNew: boolean
   const save = () => {
     const err = validate(0) || validate(1);
     if (err) return toast(err, "warning");
+    if (c.status === "published") {
+      const blockers = coursePublishBlockers(c, videos);
+      if (blockers.length) return infoList("ยังเผยแพร่ไม่ได้", blockers, "บันทึกเป็นฉบับร่างก่อน แล้วเผยแพร่จากหน้าคอร์สเมื่อพร้อม");
+    }
     const saved = { ...c, updatedAt: new Date().toISOString(), publishedAt: c.status === "published" ? c.publishedAt ?? new Date().toISOString() : c.publishedAt };
     setCourses((list) => (isNew ? [saved, ...list] : list.map((x) => (x.id === saved.id ? saved : x))));
     toast(isNew ? "สร้างโครงคอร์สแล้ว — เพิ่มบทเรียนต่อได้เลย" : "บันทึกการแก้ไขแล้ว");
@@ -243,13 +248,17 @@ export function CourseForm({ initial, isNew }: { initial: Course; isNew: boolean
             <label className={s.check}>
               <input type="checkbox" checked={c.hasCertificate} onChange={(e) => set("hasCertificate", e.target.checked)} /> ออกใบรับรองเมื่อเรียนจบและสอบผ่าน
             </label>
-            <Field label="สถานะการเผยแพร่">
-              <Segment<Course["status"]>
-                value={c.status}
-                onChange={(v) => set("status", v)}
-                options={[{ id: "draft", label: "ฉบับร่าง" }, { id: "published", label: "เผยแพร่" }]}
-              />
-            </Field>
+            {isNew ? (
+              <div className={s.notice}>คอร์สใหม่จะถูกบันทึกเป็น <b>ฉบับร่าง</b> — เผยแพร่ได้หลังเพิ่มบทเรียน (มีวิดีโอทุกบท){c.creditType === "CPE" && " และแบบทดสอบท้ายคอร์ส"}</div>
+            ) : (
+              <Field label="สถานะการเผยแพร่">
+                <Segment<Course["status"]>
+                  value={c.status}
+                  onChange={(v) => set("status", v)}
+                  options={[{ id: "draft", label: "ฉบับร่าง" }, { id: "published", label: "เผยแพร่" }]}
+                />
+              </Field>
+            )}
             <p className={s.tiny}>ผู้เรียนทุกคนเป็นเภสัชกร — ไม่ต้องตั้งค่ากลุ่มผู้เรียน</p>
           </div>
         </Card>

@@ -8,7 +8,7 @@ import { Badge, Card, Field, Page, PageHeader, s } from "@/components/ui";
 import { QuestionList, QuestionModal, QuizEditor, blankQuestion } from "@/components/quiz";
 import { useStore, newId } from "@/lib/store";
 import { duration } from "@/lib/format";
-import { toast } from "@/lib/alert";
+import { infoList, toast } from "@/lib/alert";
 
 const A = "/backoffice/module/academy";
 
@@ -182,7 +182,14 @@ export default function LessonEditorPage() {
               <Field label="ชื่อบทเรียน"><input value={lesson.title} onChange={(e) => update({ title: e.target.value })} /></Field>
               <Field label="คำอธิบาย"><textarea value={lesson.description} onChange={(e) => update({ description: e.target.value })} /></Field>
               <Field label="วิดีโอจากคลัง">
-                <select value={lesson.videoId ?? ""} onChange={(e) => { update({ videoId: e.target.value || null }); seek(0); }}>
+                <select value={lesson.videoId ?? ""} onChange={(e) => {
+                  if (!e.target.value && course.status === "published") {
+                    infoList("คอร์สนี้เผยแพร่อยู่", ["ทุกบทเรียนต้องมีวิดีโอที่พร้อมใช้งาน"], "ถ้าต้องการเอาวิดีโอออก ให้ยกเลิกเผยแพร่คอร์สก่อน");
+                    return;
+                  }
+                  update({ videoId: e.target.value || null });
+                  seek(0);
+                }}>
                   <option value="">— ไม่มีวิดีโอ —</option>
                   {videos.filter((v) => v.status === "READY").map((v) => <option key={v.id} value={v.id}>{v.name} ({duration(v.durationSec)})</option>)}
                 </select>

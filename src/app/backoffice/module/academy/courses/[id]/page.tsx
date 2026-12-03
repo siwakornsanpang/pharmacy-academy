@@ -9,7 +9,9 @@ import { Badge, Card, Cover, Field, Modal, Page, PageHeader, Progress, StatCard,
 import { QuizEditor } from "@/components/quiz";
 import { useStore, newId } from "@/lib/store";
 import { baht, dateTh, duration, num, STATUS_LABEL, STATUS_TONE } from "@/lib/format";
-import { confirmDialog, info, toast } from "@/lib/alert";
+import { confirmDialog, infoList, toast } from "@/lib/alert";
+import { coursePublishBlockers, coursePublishChecks } from "@/lib/rules";
+import { CheckCircle2, XCircle } from "lucide-react";
 
 const A = "/backoffice/module/academy";
 type Tab = "overview" | "lessons" | "exam" | "learners";
@@ -37,24 +39,40 @@ function CourseDetail() {
   const c = courses.find((x) => x.id === id);
   if (!c) return <Page><PageHeader title="ไม่พบคอร์ส" crumbs={[{ label: "คอร์สเรียน", href: `${A}/courses` }]} /></Page>;
 
-  const update = (patch: Partial<Course>) => setCourses((list) => list.map((x) => (x.id === c.id ? { ...x, ...patch, updatedAt: new Date().toISOString() } : x)));
+  const write = (patch: Partial<Course>) => setCourses((list) => list.map((x) => (x.id === c.id ? { ...x, ...patch, updatedAt: new Date().toISOString() } : x)));
+  // คอร์สที่เผยแพร่อยู่ ห้ามแก้จนผิดเงื่อนไขเผยแพร่ (เช่น ลบข้อสอบของคอร์ส CPE)
+  const update = (patch: Partial<Course>) => {
+    if (c.status === "published") {
+      const blockers = coursePublishBlockers({ ...c, ...patch }, videos);
+      if (blockers.length) {
+        infoList("คอร์สนี้เผยแพร่อยู่ แก้แบบนี้ไม่ได้", blockers, "ถ้าต้องการแก้ ให้ยกเลิกเผยแพร่ก่อน");
+        return false;
+      }
+    }
+    write(patch);
+    return true;
+  };
+  const checks = coursePublishChecks(c, videos);
   const cat = categories.find((x) => x.id === c.categoryId);
   const learners = enrollments.filter((e) => e.kind === "course" && e.refId === c.id);
   const totalVideo = c.lessons.reduce((a, l) => a + (videos.find((v) => v.id === l.videoId)?.durationSec ?? 0), 0);
   const inVideoQ = c.lessons.reduce((a, l) => a + l.videoQuestions.length, 0);
 
   const setStatus = async (status: Course["status"]) => {
-    if (status === "published" && c.lessons.length === 0) return info("ยังเผยแพร่ไม่ได้", "ต้องมีบทเรียนอย่างน้อย 1 บท");
+    if (status === "published") {
+      const blockers = coursePublishBlockers(c, videos);
+      if (blockers.length) return infoList("ยังเผยแพร่ไม่ได้", blockers, "แก้ให้ครบแล้วกดเผยแพร่อีกครั้ง");
+    }
     const label = { published: "เผยแพร่คอร์สนี้?", draft: "ยกเลิกการเผยแพร่ (กลับเป็นฉบับร่าง)?", archived: "ย้ายคอร์สไปเก็บถาวร?" }[status];
     if (!(await confirmDialog(label, status === "archived" ? "ผู้เรียนเดิมยังเข้าถึงได้ แต่จะไม่เปิดรับผู้เรียนใหม่" : undefined))) return;
-    update({ status, publishedAt: status === "published" ? new Date().toISOString() : c.publishedAt });
+    write({ status, publishedAt: status === "published" ? new Date().toISOString() : c.publishedAt });
     toast("อัปเดตสถานะแล้ว");
   };
 
   const remove = async () => {
     if (c.enrollments > 0 || learners.length > 0) {
       if (await confirmDialog("คอร์สนี้ลบถาวรไม่ได้", `มีผู้เรียน ${num(c.enrollments)} คน / คำสั่งซื้อ / ใบรับรองผูกอยู่ ต้องการย้ายไปเก็บถาวรแทนหรือไม่?`, true)) {
-        update({ status: "archived" });
+        write({ status: "archived" });
         toast("ย้ายไปเก็บถาวรแล้ว");
       }
       return;
@@ -74,8 +92,7 @@ function CourseDetail() {
   };
   const deleteLesson = async (l: Lesson) => {
     if (!(await confirmDialog(`ลบบทเรียน "${l.title}"?`, "คำถามระหว่างวิดีโอและคำถามท้ายบทจะถูกลบด้วย", true))) return;
-    update({ lessons: c.lessons.filter((x) => x.id !== l.id) });
-    toast("ลบบทเรียนแล้ว");
+    if (update({ lessons: c.lessons.filter((x) => x.id !== l.id) })) toast("ลบบทเรียนแล้ว");
   };
 
   return (
@@ -126,6 +143,21 @@ function CourseDetail() {
         <StatCard icon={<ListChecks size={22} />} label="ข้อสอบท้ายคอร์ส" value={c.exam ? `${c.exam.questions.length} ข้อ` : "—"} hint={c.exam ? `ผ่าน ${c.exam.passPercent}%` : "ยังไม่ได้ตั้ง"} />
         <StatCard icon={<FileText size={22} />} label="ผู้เรียน / จบแล้ว" value={`${num(c.enrollments)} / ${num(c.completions)}`} hint={`คะแนนรีวิว ${c.rating || "—"}`} />
       </Stats>
+
+      {c.status !== "published" && (
+        <Card
+          title="ความพร้อมก่อนเผยแพร่"
+          sub={checks.every((x) => x.ok) ? "ครบทุกเงื่อนไข — กด “เผยแพร่” ได้เลย" : "ต้องผ่านทุกข้อจึงจะเผยแพร่ได้"}
+        >
+          <div className={s.row} style={{ gap: "1.25rem" }}>
+            {checks.map((x) => (
+              <span key={x.label} className={s.row} style={{ gap: 6, color: x.ok ? "#2f7d5b" : "#b91c1c" }}>
+                {x.ok ? <CheckCircle2 size={16} /> : <XCircle size={16} />} {x.label}
+              </span>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Tabs<Tab>
         value={tab}
@@ -221,7 +253,7 @@ function CourseDetail() {
         <AddLessonModal
           onClose={() => setAddLesson(false)}
           onSave={(l) => {
-            update({ lessons: [...c.lessons, l] });
+            if (!update({ lessons: [...c.lessons, l] })) return;
             setAddLesson(false);
             toast("เพิ่มบทเรียนแล้ว");
             router.push(`${A}/courses/${c.id}/lessons/${l.id}`);

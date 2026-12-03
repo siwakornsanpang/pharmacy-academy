@@ -40,3 +40,12 @@ export async function promptText(title: string, placeholder = "", value = "") {
 export function info(title: string, text?: string) {
   return Swal.fire({ ...base, title, text, icon: "info", confirmButtonText: "ตกลง" });
 }
+
+/** แจ้งรายการเหตุผล (ข้อความจากระบบเอง ไม่ใช่ input ผู้ใช้) */
+export function infoList(title: string, items: string[], footer?: string) {
+  const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
+  const html =
+    `<ul style="text-align:left;margin:0 auto;display:inline-block;padding-left:1.2rem;list-style:disc">${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` +
+    (footer ? `<p style="margin-top:0.8rem;font-size:0.9rem;color:#6b705c">${esc(footer)}</p>` : "");
+  return Swal.fire({ ...base, title, html, icon: "warning", confirmButtonText: "ตกลง" });
+}
