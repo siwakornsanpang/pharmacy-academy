@@ -8,10 +8,11 @@ import type { Course, Lesson } from "@/lib/mock/types";
 import { Badge, Card, Cover, Field, Modal, Page, PageHeader, Progress, StatCard, Stats, Tabs, s } from "@/components/ui";
 import { QuizEditor } from "@/components/quiz";
 import { LearnersPanel } from "@/components/learners-panel";
+import { codesText } from "@/components/activity-codes";
 import { useStore, newId } from "@/lib/store";
 import { baht, dateTh, duration, num, STATUS_LABEL, STATUS_TONE } from "@/lib/format";
 import { confirmDialog, infoList, toast } from "@/lib/alert";
-import { coursePublishBlockers, coursePublishChecks } from "@/lib/rules";
+import { coursePublishBlockers, coursePublishChecks, nextYearCodeMissing } from "@/lib/rules";
 import { CheckCircle2, XCircle } from "lucide-react";
 
 const A = "/backoffice/module/academy";
@@ -128,7 +129,7 @@ function CourseDetail() {
             <dl className={s.kv} style={{ gridTemplateColumns: "120px 1fr 120px 1fr" }}>
               <dt>ผู้สอน</dt><dd>{c.instructor || "—"}</dd>
               <dt>ราคา</dt><dd>{c.price > 0 ? baht(c.price) : "ฟรี"}</dd>
-              <dt>Conference Code</dt><dd className={s.mono}>{c.conferenceCode || "—"}</dd>
+              <dt>รหัสกิจกรรม</dt><dd className={s.mono}>{c.activityCodes.length ? codesText(c.activityCodes) : "—"}</dd>
               <dt>จำนวนรับ</dt><dd>{c.maxStudents ?? "ไม่จำกัด"}</dd>
               <dt>ปิดรับสมัคร</dt><dd>{dateTh(c.enrollDeadline)}</dd>
               <dt>สิ้นสุดคอร์ส</dt><dd>{dateTh(c.endAt)}</dd>
@@ -145,6 +146,13 @@ function CourseDetail() {
         <StatCard icon={<ListChecks size={22} />} label="ข้อสอบท้ายคอร์ส" value={c.exam ? `${c.exam.questions.length} ข้อ` : "—"} hint={c.exam ? `ผ่าน ${c.exam.passPercent}%` : "ยังไม่ได้ตั้ง"} />
         <StatCard icon={<FileText size={22} />} label="ผู้เรียน / จบแล้ว" value={`${num(c.enrollments)} / ${num(c.completions)}`} hint={`คะแนนรีวิว ${c.rating || "—"}`} />
       </Stats>
+
+      {nextYearCodeMissing(c) && (
+        <div className={s.notice} style={{ marginBottom: "1.1rem" }}>
+          ยังไม่มีรหัสกิจกรรมของปี {nextYearCodeMissing(c)! + 543} — เภสัชกรที่เรียนจบตั้งแต่ 1 ม.ค. {nextYearCodeMissing(c)! + 543} จะส่งรายงานหน่วยกิตไม่ได้ ให้ยื่นขอรหัสกับ ศศภ. แล้วเพิ่มที่{" "}
+          <Link className={s.link} href={`${A}/courses/${c.id}/edit`}>แก้ไขข้อมูลคอร์ส</Link>
+        </div>
+      )}
 
       {c.status !== "published" && (
         <Card

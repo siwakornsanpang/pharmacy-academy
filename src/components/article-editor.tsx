@@ -11,6 +11,7 @@ import { useStore, newId } from "@/lib/store";
 import { baht, dateTh, num, STATUS_LABEL, STATUS_TONE } from "@/lib/format";
 import { confirmDialog, infoList, toast } from "@/lib/alert";
 import { articlePublishBlockers } from "@/lib/rules";
+import { ActivityCodesEditor } from "./activity-codes";
 import { BookOpen, CheckCircle2, ClipboardList } from "lucide-react";
 
 const A = "/backoffice/module/academy";
@@ -31,7 +32,7 @@ export function emptyArticle(): Article {
     price: 0,
     creditType: "CPE",
     credits: 1,
-    conferenceCode: "",
+    activityCodes: [],
     readMinutes: 5,
     views: 0,
     testTakers: 0,
@@ -210,7 +211,7 @@ export function ArticleEditor({ initial, isNew }: { initial: Article; isNew: boo
               {a.creditType !== "none" && (
                 <div className={s.grid2}>
                   <Field label={`จำนวน ${a.creditType} Credit`}><input type="number" step={0.5} min={0} value={a.credits} onChange={(e) => set("credits", Number(e.target.value))} /></Field>
-                  <Field label="Conference Code" hint="(จำเป็นก่อนเผยแพร่)"><input value={a.conferenceCode} onChange={(e) => set("conferenceCode", e.target.value)} placeholder="2001-xxx-xxx-xxxx" /></Field>
+                  <Field label="รหัสกิจกรรม (Conference Code) รายปี" hint="(ต้องมีของปีปัจจุบันก่อนเผยแพร่)"><ActivityCodesEditor codes={a.activityCodes} onChange={(v) => set("activityCodes", v)} /></Field>
                 </div>
               )}
             </div>

@@ -56,7 +56,7 @@ const SEED: Collections = {
   cpeSettings: seed.cpeSettings,
 };
 
-const PREFIX = "pa_mock_v5_";
+const PREFIX = "pa_mock_v6_";
 const cache: Partial<Collections> = {};
 const listeners = new Set<() => void>();
 

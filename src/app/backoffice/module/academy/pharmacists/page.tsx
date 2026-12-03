@@ -60,8 +60,8 @@ export default function PharmacistsPage() {
         <StatCard icon={<GraduationCap size={22} />} label="เภสัชกรทั้งหมด" value={num(pharmacists.length)} />
         <StatCard icon={<UserCheck size={22} />} label="ใช้งานอยู่" value={num(pharmacists.filter((p) => p.status === "active").length)} />
         <StatCard icon={<UserX size={22} />} label="ปิดการใช้งาน" value={num(pharmacists.filter((p) => p.status === "inactive").length)} />
-        <StatCard icon={<Award size={22} />} label="ครบเกณฑ์ CPE รอบนี้" value={num([...cycles.values()].filter((c) => c.status === "done").length)} hint={`เกณฑ์ ${cpe.targetCredits} หน่วยกิต / ${cpe.cycleYears} ปี`} />
-        <StatCard icon={<AlertTriangle size={22} />} label="ใกล้หมดรอบ ยังไม่ครบ" value={num([...cycles.values()].filter((c) => c.status === "at_risk").length)} hint={`เหลือ ≤ ${cpe.warnMonthsBeforeEnd} เดือน`} />
+        <StatCard icon={<Award size={22} />} label="ไม่ถึงขั้นต่ำรายปี" value={num([...cycles.values()].filter((c) => c.status === "year_short").length)} hint={`ขั้นต่ำ ${cpe.minPerYear} หน่วยกิต/ปี (นับจาก Academy)`} />
+        <StatCard icon={<AlertTriangle size={22} />} label="ใกล้หมดรอบ ยังไม่ครบ" value={num([...cycles.values()].filter((c) => c.status === "at_risk").length)} hint={`รอบ พ.ศ. ${[...cycles.values()][0]?.label ?? ""}`} />
       </Stats>
 
       <div className={s.toolbar}>
@@ -85,7 +85,7 @@ export default function PharmacistsPage() {
               <th>เลข ภ.</th>
               <th>สถานที่ทำงาน</th>
               <th className={s.center}>คอร์ส/บทความ</th>
-              <th>CPE รอบนี้</th>
+              <th>CPE (Academy) รอบนี้</th>
               <th>สมัครเมื่อ</th>
               <th>สถานะ</th>
               <th></th>
@@ -111,7 +111,7 @@ export default function PharmacistsPage() {
                       <>
                         <div className={s.between}><span className={s.tiny}>{cy.earned} / {cy.target}</span><Badge tone={CYCLE_STATUS[cy.status].tone}>{CYCLE_STATUS[cy.status].label}</Badge></div>
                         <Progress value={cy.percent} />
-                        <div className={s.tiny}>หมดรอบ {dateTh(cy.end.toISOString())}</div>
+                        <div className={s.tiny}>ปีนี้ {cy.thisYear.earned}/{cpe.minPerYear} · รอบ {cy.label}</div>
                       </>
                     );
                   })()}

@@ -1,4 +1,4 @@
-import type { Article, Course, CpeSettings, CreditRecord, Pharmacist, Video } from "./mock/types";
+import type { ActivityCode, Article, Course, CpeSettings, CreditRecord, Pharmacist, Video } from "./mock/types";
 
 export interface ReadinessCheck {
   label: string;
@@ -10,7 +10,7 @@ export interface ReadinessCheck {
  * - มีบทเรียนอย่างน้อย 1 บท
  * - ทุกบทเลือกวิดีโอที่พร้อมใช้งานแล้ว
  * - คอร์ส CPE ต้องมีแบบทดสอบท้ายคอร์สอย่างน้อย 1 ข้อ (ต้องสอบผ่านจึงได้หน่วยกิต)
- * - คอร์ส CPE ต้องมี Conference Code และจำนวนหน่วยกิต > 0 (ใช้ส่งรายงานศูนย์การศึกษาต่อเนื่อง)
+ * - คอร์ส CPE ต้องมีรหัสกิจกรรมของปีปัจจุบัน และจำนวนหน่วยกิต > 0 (ใช้ส่งรายงาน ศศภ.)
  */
 export function coursePublishChecks(c: Course, videos: Video[], cpe?: CpeSettings): ReadinessCheck[] {
   const ready = (id: string | null) => videos.some((v) => v.id === id && v.status === "READY");
@@ -44,47 +44,105 @@ export function articlePublishBlockers(a: Article, cpe?: CpeSettings): string[] 
   return checks.filter((x) => !x.ok).map((x) => x.label);
 }
 
-function cpeItemChecks(item: { credits: number; conferenceCode: string }, cpe?: CpeSettings): ReadinessCheck[] {
+function cpeItemChecks(item: { credits: number; activityCodes: ActivityCode[] }, cpe?: CpeSettings, now = new Date()): ReadinessCheck[] {
   const checks: ReadinessCheck[] = [{ label: "ระบุจำนวนหน่วยกิต CPE มากกว่า 0", ok: item.credits > 0 }];
-  if (cpe?.requireConferenceCode ?? true) {
-    checks.push({ label: "ระบุ Conference Code", ok: item.conferenceCode.trim().length > 0 });
+  if (cpe?.requireActivityCode ?? true) {
+    const y = now.getFullYear();
+    checks.push({ label: `มีรหัสกิจกรรม (Conference Code) ของปี ${y + 543}`, ok: item.activityCodes.some((c) => c.year === y && c.code.trim()) });
   }
   return checks;
 }
 
+/** เตือนล่วงหน้า (ไม่บล็อก): ใกล้สิ้นปีแต่ยังไม่มีรหัสกิจกรรมของปีหน้า */
+export function nextYearCodeMissing(item: { creditType: string; status: string; activityCodes: ActivityCode[] }, now = new Date()): number | null {
+  if (item.creditType !== "CPE" || item.status !== "published") return null;
+  if (now.getMonth() < 9) return null; // เตือนตั้งแต่ ต.ค.
+  const next = now.getFullYear() + 1;
+  return item.activityCodes.some((c) => c.year === next && c.code.trim()) ? null : next;
+}
+
+export const thaiYear = (y: number) => y + 543;
+
 // ---------------------------------------------------------------
-// รอบสะสมหน่วยกิตของเภสัชกร
+// รอบสะสมหน่วยกิต — รอบเดียวกันทั้งประเทศ (เช่น 2558–2562, 2563–2567, 2568–2572)
+// เกณฑ์: ≥ targetCredits ต่อรอบ และ ≥ minPerYear ทุกปี
 // ---------------------------------------------------------------
-export type CycleStatus = "done" | "on_track" | "at_risk";
+export function currentCycle(cpe: CpeSettings, now = new Date()) {
+  const y = now.getFullYear();
+  const startYear = cpe.firstCycleStartYear + Math.floor((y - cpe.firstCycleStartYear) / cpe.cycleYears) * cpe.cycleYears;
+  const endYear = startYear + cpe.cycleYears - 1;
+  const end = new Date(endYear, 11, 31, 23, 59);
+  const monthsLeft = Math.max(0, Math.round((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24 * 30.4)));
+  return { startYear, endYear, end, monthsLeft, label: `${thaiYear(startYear)}–${thaiYear(endYear)}` };
+}
+
+export type CycleStatus = "done" | "at_risk" | "year_short" | "on_track";
+
+export interface YearCredit {
+  year: number;
+  earned: number;
+  ok: boolean;
+  current: boolean;
+}
 
 export interface CpeCycle {
-  start: Date;
-  end: Date;
+  startYear: number;
+  endYear: number;
+  label: string;
   earned: number;
   target: number;
   remaining: number;
   percent: number;
   monthsLeft: number;
+  years: YearCredit[];
+  thisYear: YearCredit;
+  shortYears: number[];
   status: CycleStatus;
 }
 
 export function cpeCycle(p: Pharmacist, records: CreditRecord[], cpe: CpeSettings, now = new Date()): CpeCycle {
-  const start = new Date(p.cpeCycleStart);
-  const end = new Date(start);
-  end.setFullYear(end.getFullYear() + cpe.cycleYears);
-  const earned = records
-    .filter((r) => r.pharmacistId === p.id && r.type === "CPE" && new Date(r.earnedAt) >= start && new Date(r.earnedAt) < end)
-    .reduce((n, r) => n + r.credits, 0);
-  const monthsLeft = Math.max(0, Math.round((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24 * 30.4)));
+  const cyc = currentCycle(cpe, now);
+  const y = now.getFullYear();
+  const mine = records.filter((r) => r.pharmacistId === p.id && r.type === "CPE");
+  const years: YearCredit[] = [];
+  for (let yr = cyc.startYear; yr <= Math.min(y, cyc.endYear); yr++) {
+    const earned = mine.filter((r) => new Date(r.earnedAt).getFullYear() === yr).reduce((n, r) => n + r.credits, 0);
+    years.push({ year: yr, earned, ok: earned >= cpe.minPerYear, current: yr === y });
+  }
+  const earned = years.reduce((n, x) => n + x.earned, 0);
   const remaining = Math.max(0, cpe.targetCredits - earned);
-  const status: CycleStatus = remaining === 0 ? "done" : monthsLeft <= cpe.warnMonthsBeforeEnd ? "at_risk" : "on_track";
-  return { start, end, earned, target: cpe.targetCredits, remaining, percent: Math.min(100, (earned / cpe.targetCredits) * 100), monthsLeft, status };
+  const thisYear = years[years.length - 1];
+  // ปีที่ผ่านไปแล้วแต่ไม่ถึงขั้นต่ำ + ปีปัจจุบันถ้าเหลือ ≤ 3 เดือนแล้วยังไม่ถึง
+  const shortYears = years.filter((x) => !x.ok && (!x.current || now.getMonth() >= 9)).map((x) => x.year);
+  const status: CycleStatus =
+    remaining === 0 && shortYears.length === 0
+      ? "done"
+      : remaining > 0 && cyc.monthsLeft <= cpe.warnMonthsBeforeEnd
+        ? "at_risk"
+        : shortYears.length > 0
+          ? "year_short"
+          : "on_track";
+  return {
+    startYear: cyc.startYear,
+    endYear: cyc.endYear,
+    label: cyc.label,
+    earned,
+    target: cpe.targetCredits,
+    remaining,
+    percent: Math.min(100, (earned / cpe.targetCredits) * 100),
+    monthsLeft: cyc.monthsLeft,
+    years,
+    thisYear,
+    shortYears,
+    status,
+  };
 }
 
 export const CYCLE_STATUS = {
   done: { label: "ครบเกณฑ์แล้ว", tone: "success" as const },
-  on_track: { label: "อยู่ระหว่างสะสม", tone: "info" as const },
   at_risk: { label: "ใกล้หมดรอบ ยังไม่ครบ", tone: "danger" as const },
+  year_short: { label: "ไม่ถึงขั้นต่ำรายปี", tone: "warning" as const },
+  on_track: { label: "อยู่ระหว่างสะสม", tone: "info" as const },
 };
 
 /** รายงานหน่วยกิตที่ยังไม่ส่ง และเกินกำหนด */

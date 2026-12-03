@@ -17,16 +17,23 @@ export interface Pharmacist {
   status: "active" | "inactive";
   joinedAt: string;
   lastLoginAt: string;
-  cpeCycleStart: string; // วันเริ่มรอบสะสมหน่วยกิต CPE ปัจจุบัน (ผูกกับรอบต่ออายุใบอนุญาต)
 }
 
-/** กฎ CPE ที่ตั้งค่าได้ (ค่าเริ่มต้นต้องยืนยันกับสภา/ศูนย์การศึกษาต่อเนื่อง) */
+/** กฎ CPE (อิงข้อบังคับสภาเภสัชกรรมว่าด้วยการศึกษาต่อเนื่อง พ.ศ. 2559 — ต้องยืนยันค่าปัจจุบันกับ ศศภ.) */
 export interface CpeSettings {
-  targetCredits: number; // หน่วยกิตที่ต้องสะสมต่อรอบ
-  cycleYears: number; // ความยาวรอบ (ปี)
-  warnMonthsBeforeEnd: number; // เตือนเมื่อใกล้หมดรอบภายในกี่เดือน
-  reportWithinDays: number; // ต้องส่งรายงานภายในกี่วันหลังออกหน่วยกิต
-  requireConferenceCode: boolean; // คอร์ส/บทความ CPE ต้องมี Conference Code ก่อนเผยแพร่
+  targetCredits: number; // หน่วยกิตที่ต้องสะสมต่อรอบ (100)
+  cycleYears: number; // ความยาวรอบ (5 ปี)
+  firstCycleStartYear: number; // ปีเริ่มรอบแรก ค.ศ. (2015 = พ.ศ. 2558) — รอบเดียวกันทั้งประเทศ
+  minPerYear: number; // ขั้นต่ำต่อปี (10)
+  warnMonthsBeforeEnd: number; // เตือนเมื่อรอบใกล้หมดภายในกี่เดือน
+  reportWithinDays: number; // ต้องส่งรายงานภายในกี่วันหลังออกหน่วยกิต (ค่าตั้งเองใน mockup)
+  requireActivityCode: boolean; // คอร์ส/บทความ CPE ต้องมีรหัสกิจกรรมของปีปัจจุบันก่อนเผยแพร่
+}
+
+/** รหัสกิจกรรม (Conference Code) ที่ ศศภ. ออกให้ — มีปีกำกับ ต้องขอใหม่ทุกปีสำหรับคอร์สที่เปิดต่อเนื่อง */
+export interface ActivityCode {
+  year: number; // ค.ศ.
+  code: string;
 }
 
 export interface Category {
@@ -90,7 +97,7 @@ export interface Course {
   price: number; // 0 = ฟรี
   creditType: CreditType;
   credits: number;
-  conferenceCode: string;
+  activityCodes: ActivityCode[];
   previewVideoId: string | null;
   maxStudents: number | null;
   enrollDeadline: string | null;
@@ -122,7 +129,7 @@ export interface Article {
   price: number;
   creditType: CreditType;
   credits: number;
-  conferenceCode: string;
+  activityCodes: ActivityCode[];
   readMinutes: number;
   views: number;
   testTakers: number;
@@ -202,7 +209,7 @@ export interface CreditRecord {
   refId: string;
   refTitle: string;
   credits: number;
-  conferenceCode: string;
+  activityCode: string; // รหัสกิจกรรมของปีที่ได้รับหน่วยกิต
   earnedAt: string;
   reportStatus: "pending" | "submitted";
 }

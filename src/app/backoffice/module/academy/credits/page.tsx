@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AlertTriangle, Award, BookOpen, Download, Send, Settings2, Users } from "lucide-react";
 import { Badge, Card, Field, Modal, Page, PageHeader, Progress, StatCard, Stats, Tabs, s } from "@/components/ui";
-import { CYCLE_STATUS, cpeCycle, reportOverdueDays } from "@/lib/rules";
+import { CYCLE_STATUS, cpeCycle, currentCycle, reportOverdueDays, thaiYear } from "@/lib/rules";
+import { codeForYear } from "@/lib/mock/data";
 import type { CpeSettings } from "@/lib/mock/types";
 import { useStore } from "@/lib/store";
 import { dateTh, num } from "@/lib/format";
@@ -17,7 +18,7 @@ export default function CreditsPage() {
   const [records, setRecords] = useStore("creditRecords");
   const [cpe, setCpe] = useStore("cpeSettings");
   const [editRules, setEditRules] = useState(false);
-  const [cycleFilter, setCycleFilter] = useState("at_risk");
+  const [cycleFilter, setCycleFilter] = useState("");
   const [pharmacists] = useStore("pharmacists");
   const [courses] = useStore("courses");
   const [articles] = useStore("articles");
@@ -43,10 +44,11 @@ export default function CreditsPage() {
   const thisMonth = scoped.filter((r) => r.earnedAt >= "2026-12-01").reduce((n, r) => n + r.credits, 0);
   const thisYear = scoped.filter((r) => r.earnedAt >= "2026-01-01").reduce((n, r) => n + r.credits, 0);
   const sources = [
-    ...courses.filter((c) => c.creditType !== "none").map((c) => ({ kind: "course" as const, id: c.id, title: c.title, type: c.creditType, credits: c.credits, code: c.conferenceCode, status: c.status })),
-    ...articles.filter((a) => a.creditType !== "none").map((a) => ({ kind: "article" as const, id: a.id, title: a.title, type: a.creditType, credits: a.credits, code: a.conferenceCode, status: a.status })),
+    ...courses.filter((c) => c.creditType !== "none").map((c) => ({ kind: "course" as const, id: c.id, title: c.title, type: c.creditType, credits: c.credits, codes: c.activityCodes, status: c.status })),
+    ...articles.filter((a) => a.creditType !== "none").map((a) => ({ kind: "article" as const, id: a.id, title: a.title, type: a.creditType, credits: a.credits, codes: a.activityCodes, status: a.status })),
   ].filter((x) => x.type === type);
 
+  const yr = new Date().getFullYear();
   const pendingIds = rows.filter((r) => r.reportStatus === "pending").map((r) => r.id);
   const submit = async () => {
     const ids = selected.size ? [...selected] : pendingIds;
@@ -104,7 +106,7 @@ export default function CreditsPage() {
                       onChange={(e) => setSelected(e.target.checked ? new Set(pendingIds) : new Set())}
                     />
                   </th>
-                  <th>วันที่</th><th>เภสัชกร</th><th>เลข ภ.</th><th>คอร์ส / บทความ</th><th>ประเภท</th><th className={s.center}>หน่วยกิต</th><th>Conference Code</th><th>ส่งรายงาน</th>
+                  <th>วันที่</th><th>เภสัชกร</th><th>เลข ภ.</th><th>คอร์ส / บทความ</th><th>ประเภท</th><th className={s.center}>หน่วยกิต</th><th>รหัสกิจกรรม</th><th>ส่งรายงาน</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,7 +138,7 @@ export default function CreditsPage() {
                       </td>
                       <td><Badge tone={r.type === "CPE" ? "brand" : "info"}>{r.type}</Badge></td>
                       <td className={s.center}>{r.credits}</td>
-                      <td className={s.mono}>{r.conferenceCode}</td>
+                      <td className={s.mono}>{r.activityCode || <Badge tone="danger">ไม่มีรหัสของปีนั้น</Badge>}</td>
                       <td>{r.reportStatus === "submitted" ? <Badge tone="success">ส่งแล้ว</Badge> : reportOverdueDays(r, cpe) > 0 ? <Badge tone="danger">เกินกำหนด {reportOverdueDays(r, cpe)} วัน</Badge> : <Badge tone="warning">รอส่ง</Badge>}</td>
                     </tr>
                   );
@@ -150,17 +152,18 @@ export default function CreditsPage() {
       {tab === "people" && <PeopleTab cycleFilter={cycleFilter} setCycleFilter={setCycleFilter} />}
 
       {tab === "sources" && (
-        <Card title="คอร์สและบทความที่ให้หน่วยกิต" sub="แก้ไขจำนวนหน่วยกิตและ Conference Code ได้ที่หน้าคอร์ส / บทความ">
+        <Card title="คอร์สและบทความที่ให้หน่วยกิต" sub="รหัสกิจกรรมต้องขอใหม่ทุกปี — ระบบเตือนตั้งแต่ ต.ค. ถ้ายังไม่มีรหัสของปีหน้า แก้ไขได้ที่หน้าคอร์ส / บทความ">
           <div className={s.tableWrap}>
             <table className={s.table}>
-              <thead><tr><th>ชื่อ</th><th>ประเภท</th><th>หน่วยกิต</th><th>Conference Code</th><th className={s.center}>ออกไปแล้ว</th><th></th></tr></thead>
+              <thead><tr><th>ชื่อ</th><th>ประเภท</th><th>หน่วยกิต</th><th>รหัสปี {thaiYear(yr)}</th><th>รหัสปี {thaiYear(yr + 1)}</th><th className={s.center}>ออกไปแล้ว</th><th></th></tr></thead>
               <tbody>
                 {sources.map((x) => (
                   <tr key={x.id}>
                     <td>{x.title} <div className={s.tiny}>{x.kind === "course" ? "คอร์ส" : "บทความ"} · {x.status === "published" ? "เผยแพร่" : x.status === "draft" ? "ฉบับร่าง" : "เก็บถาวร"}</div></td>
                     <td><Badge tone={x.type === "CPE" ? "brand" : "info"}>{x.type}</Badge></td>
                     <td>{x.credits}</td>
-                    <td className={s.mono}>{x.code || "—"}</td>
+                    <td className={s.mono}>{codeForYear(x.codes, yr) ?? <Badge tone="danger">ยังไม่มี</Badge>}</td>
+                    <td className={s.mono}>{codeForYear(x.codes, yr + 1) ?? (x.status === "published" ? <Badge tone="warning">ยังไม่มี</Badge> : "—")}</td>
                     <td className={s.center}>{records.filter((r) => r.refId === x.id).length} คน</td>
                     <td className={s.right}><Link className={`${s.ghost} ${s.small}`} href={`${A}/${x.kind === "course" ? `courses/${x.id}/edit` : `articles/${x.id}`}`}>แก้ไข</Link></td>
                   </tr>
@@ -192,7 +195,8 @@ function PeopleTab({ cycleFilter, setCycleFilter }: { cycleFilter: string; setCy
   const rows = pharmacists
     .map((p) => ({ p, cy: cpeCycle(p, records, cpe) }))
     .filter((x) => !cycleFilter || x.cy.status === cycleFilter)
-    .sort((a, b) => a.cy.end.getTime() - b.cy.end.getTime());
+    .sort((a, b) => a.cy.earned - b.cy.earned);
+  const cyc = currentCycle(cpe);
   return (
     <>
       <div className={s.toolbar}>
@@ -200,29 +204,32 @@ function PeopleTab({ cycleFilter, setCycleFilter }: { cycleFilter: string; setCy
           <option value="">ทุกสถานะ</option>
           {Object.entries(CYCLE_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
-        <span className={s.muted}>เกณฑ์ {cpe.targetCredits} หน่วยกิต / รอบ {cpe.cycleYears} ปี · เตือนเมื่อเหลือ ≤ {cpe.warnMonthsBeforeEnd} เดือน · เรียงตามวันหมดรอบ</span>
+        <span className={s.muted}>รอบ พ.ศ. {cyc.label} (เหลือ {cyc.monthsLeft} เดือน) · เกณฑ์ ≥ {cpe.targetCredits} หน่วยกิต/รอบ และ ≥ {cpe.minPerYear} หน่วยกิต/ปี · เรียงจากสะสมน้อยสุด</span>
         <button className={s.ghost} type="button" style={{ marginLeft: "auto" }} onClick={() => toast(`ส่งอีเมลเตือน ${rows.length} คน (mockup)`, "info")}>ส่งอีเมลเตือน</button>
       </div>
       <div className={s.tableWrap}>
         <table className={s.table}>
-          <thead><tr><th>เภสัชกร</th><th>เลข ภ.</th><th>รอบปัจจุบัน</th><th>สะสมแล้ว</th><th className={s.center}>ขาดอีก</th><th className={s.center}>เหลือเวลา</th><th>สถานะ</th></tr></thead>
+          <thead><tr><th>เภสัชกร</th><th>เลข ภ.</th><th>สะสมในรอบ</th><th className={s.center}>ขาดอีก</th>{cyc && Array.from({ length: Math.min(new Date().getFullYear(), cyc.endYear) - cyc.startYear + 1 }, (_, i) => <th key={i} className={s.center}>ปี {thaiYear(cyc.startYear + i)}</th>)}<th>สถานะ</th></tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={7} className={s.empty}>ไม่มีรายการ</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={10} className={s.empty}>ไม่มีรายการ</td></tr>}
             {rows.map(({ p, cy }) => (
               <tr key={p.id}>
                 <td><Link className={s.link} href={`${A}/pharmacists/${p.id}`}>{p.name}</Link></td>
                 <td className={s.mono}>{p.license}</td>
-                <td>{dateTh(cy.start.toISOString())} – {dateTh(cy.end.toISOString())}</td>
                 <td style={{ minWidth: 150 }}><div className={s.tiny}>{cy.earned} / {cy.target}</div><Progress value={cy.percent} /></td>
                 <td className={s.center}>{cy.remaining}</td>
-                <td className={s.center}>{cy.monthsLeft} เดือน</td>
+                {cy.years.map((y) => (
+                  <td key={y.year} className={s.center} style={{ color: y.ok ? "#2f7d5b" : cy.shortYears.includes(y.year) ? "#b91c1c" : "#a16207" }}>
+                    {y.earned}/{cpe.minPerYear}
+                  </td>
+                ))}
                 <td><Badge tone={CYCLE_STATUS[cy.status].tone}>{CYCLE_STATUS[cy.status].label}</Badge></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className={s.tiny}>นับเฉพาะหน่วยกิตที่ได้จาก Pharmacy Academy — หน่วยกิตจากผู้จัดอื่นอยู่ในระบบของศูนย์การศึกษาต่อเนื่อง</p>
+      <p className={s.tiny}>นับเฉพาะหน่วยกิตที่ได้จาก Pharmacy Academy — ยอดสะสมจริงของเภสัชกร (รวมผู้จัดอื่น) อยู่ในระบบของ ศศภ. จึงใช้เป็นข้อมูลประกอบ/เตือน ไม่ใช่ตัดสินว่าผ่านเกณฑ์</p>
     </>
   );
 }
@@ -245,14 +252,16 @@ function RulesModal({ initial, onClose, onSave }: { initial: CpeSettings; onClos
         <div className={s.grid2}>
           <Field label="หน่วยกิตที่ต้องสะสมต่อรอบ"><input type="number" min={1} value={v.targetCredits} onChange={n("targetCredits")} /></Field>
           <Field label="ความยาวรอบ (ปี)"><input type="number" min={1} value={v.cycleYears} onChange={n("cycleYears")} /></Field>
-          <Field label="เตือนเมื่อเหลือเวลา (เดือน)"><input type="number" min={0} value={v.warnMonthsBeforeEnd} onChange={n("warnMonthsBeforeEnd")} /></Field>
+          <Field label="ขั้นต่ำต่อปี (หน่วยกิต)"><input type="number" min={0} value={v.minPerYear} onChange={n("minPerYear")} /></Field>
+          <Field label="ปีเริ่มรอบแรก (พ.ศ.)"><input type="number" value={v.firstCycleStartYear + 543} onChange={(e) => setV({ ...v, firstCycleStartYear: Number(e.target.value) - 543 })} /></Field>
+          <Field label="เตือนเมื่อรอบเหลือเวลา (เดือน)"><input type="number" min={0} value={v.warnMonthsBeforeEnd} onChange={n("warnMonthsBeforeEnd")} /></Field>
           <Field label="ต้องส่งรายงานภายใน (วัน หลังออกหน่วยกิต)"><input type="number" min={1} value={v.reportWithinDays} onChange={n("reportWithinDays")} /></Field>
         </div>
         <label className={s.check}>
-          <input type="checkbox" checked={v.requireConferenceCode} onChange={(e) => setV({ ...v, requireConferenceCode: e.target.checked })} />
-          คอร์ส/บทความ CPE ต้องมี Conference Code ก่อนเผยแพร่
+          <input type="checkbox" checked={v.requireActivityCode} onChange={(e) => setV({ ...v, requireActivityCode: e.target.checked })} />
+          คอร์ส/บทความ CPE ต้องมีรหัสกิจกรรมของปีปัจจุบันก่อนเผยแพร่
         </label>
-        <div className={s.notice}>ค่าเริ่มต้นเป็นค่าตั้งต้นของ mockup — ต้องยืนยันเกณฑ์จริงกับสภาเภสัชกรรม / ศูนย์การศึกษาต่อเนื่องทางเภสัชศาสตร์</div>
+        <div className={s.notice}>100 หน่วยกิต/5 ปี และขั้นต่ำปีละ 10 หน่วยกิต อิงข้อบังคับสภาเภสัชกรรม พ.ศ. 2559 · รอบเดียวกันทั้งประเทศ (รอบแรก 2558–2562) · “ส่งรายงานภายใน 30 วัน” ตั้งเองใน mockup — ต้องยืนยันค่าปัจจุบันกับ ศศภ.</div>
       </div>
     </Modal>
   );

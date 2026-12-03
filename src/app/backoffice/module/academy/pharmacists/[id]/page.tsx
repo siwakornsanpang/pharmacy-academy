@@ -75,7 +75,7 @@ export default function PharmacistDetailPage() {
 
       <Card
         title="รอบสะสมหน่วยกิต CPE"
-        sub={`รอบปัจจุบัน ${dateTh(cy.start.toISOString())} – ${dateTh(cy.end.toISOString())} (เกณฑ์ ${cy.target} หน่วยกิต / ${cpe.cycleYears} ปี)`}
+        sub={`รอบ พ.ศ. ${cy.label} — เกณฑ์ ≥ ${cy.target} หน่วยกิตต่อรอบ และ ≥ ${cpe.minPerYear} หน่วยกิตทุกปี`}
         actions={<Badge tone={CYCLE_STATUS[cy.status].tone}>{CYCLE_STATUS[cy.status].label}</Badge>}
       >
         <div className={s.between} style={{ marginBottom: 6 }}>
@@ -83,7 +83,17 @@ export default function PharmacistDetailPage() {
           <span className={s.muted}>ขาดอีก <b>{cy.remaining}</b> หน่วยกิต · เหลือเวลา <b>{cy.monthsLeft}</b> เดือน</span>
         </div>
         <Progress value={cy.percent} />
-        <p className={s.tiny} style={{ marginBottom: 0 }}>นับเฉพาะหน่วยกิตจาก Pharmacy Academy — หน่วยกิตจากผู้จัดอื่นอยู่ในระบบของศูนย์การศึกษาต่อเนื่อง</p>
+        <div className={s.row} style={{ marginTop: 12 }}>
+          {cy.years.map((y) => (
+            <div key={y.year} className={s.questionCard} style={{ minWidth: 120, padding: "0.5rem 0.75rem" }}>
+              <div className={s.tiny}>ปี {y.year + 543}{y.current ? " (ปีนี้)" : ""}</div>
+              <div className={s.strong} style={{ color: y.ok ? "#2f7d5b" : cy.shortYears.includes(y.year) ? "#b91c1c" : "#a16207" }}>
+                {y.earned} / {cpe.minPerYear} {y.ok ? "✓" : cy.shortYears.includes(y.year) ? "✗" : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className={s.tiny} style={{ marginBottom: 0 }}>นับเฉพาะหน่วยกิตจาก Pharmacy Academy — ยอดสะสมจริง (รวมผู้จัดอื่น) อยู่ในระบบของ ศศภ. ใช้เป็นข้อมูลประกอบ/เตือนเท่านั้น</p>
       </Card>
 
       <Stats>
@@ -177,7 +187,7 @@ export default function PharmacistDetailPage() {
       {tab === "credits" && (
         <div className={s.tableWrap}>
           <table className={s.table}>
-            <thead><tr><th>ประเภท</th><th>จาก</th><th className={s.center}>หน่วยกิต</th><th>Conference Code</th><th>ได้รับเมื่อ</th><th>ส่งสภาแล้ว</th></tr></thead>
+            <thead><tr><th>ประเภท</th><th>จาก</th><th className={s.center}>หน่วยกิต</th><th>รหัสกิจกรรม</th><th>ได้รับเมื่อ</th><th>ส่งสภาแล้ว</th></tr></thead>
             <tbody>
               {myCredits.length === 0 && <tr><td colSpan={6} className={s.empty}>ยังไม่มีหน่วยกิต</td></tr>}
               {myCredits.map((c) => (
@@ -185,7 +195,7 @@ export default function PharmacistDetailPage() {
                   <td><Badge tone={c.type === "CPE" ? "brand" : "info"}>{c.type}</Badge></td>
                   <td>{c.refTitle}</td>
                   <td className={s.center}>{c.credits}</td>
-                  <td className={s.mono}>{c.conferenceCode}</td>
+                  <td className={s.mono}>{c.activityCode || "—"}</td>
                   <td>{dateTh(c.earnedAt)}</td>
                   <td>{c.reportStatus === "submitted" ? <Badge tone="success">ส่งแล้ว</Badge> : <Badge tone="warning">รอส่ง</Badge>}</td>
                 </tr>

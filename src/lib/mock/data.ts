@@ -3,6 +3,7 @@ import type {
   Category,
   Coupon,
   Course,
+  ActivityCode,
   CpeSettings,
   CreditRecord,
   Enrollment,
@@ -101,7 +102,6 @@ export const pharmacists: Pharmacist[] = Array.from({ length: 32 }, (_, i) => {
     status: i % 9 === 4 ? "inactive" : "active",
     joinedAt: daysAgo(int(20, 600)),
     lastLoginAt: daysAgo(int(0, 30)),
-    cpeCycleStart: daysAgo(int(60, 1780)),
   };
 });
 
@@ -124,6 +124,14 @@ const videoNames = [
   "สมุนไพรกับปฏิกิริยาระหว่างยา",
   "Preview: เภสัชกรรมคลินิกขั้นสูง",
 ];
+
+// รหัสกิจกรรมจำลอง รูปแบบใกล้เคียงของจริง เช่น 1002-2-000-001-03-2566 (ปีท้ายเป็น พ.ศ.)
+function mockCodes(prefix: string, n: number, years: number[]): ActivityCode[] {
+  return years.map((y) => ({ year: y, code: `${prefix}-2-000-${String(n).padStart(3, "0")}-${String(int(1, 12)).padStart(2, "0")}-${y + 543}` }));
+}
+export function codeForYear(codes: ActivityCode[], year: number) {
+  return codes.find((c) => c.year === year)?.code;
+}
 
 // ---------- Question helpers ----------
 let qid = 0;
@@ -251,7 +259,7 @@ export const courses: Course[] = courseSeeds.map((c, i) => {
     price: c.price,
     creditType: c.creditType,
     credits: c.credits,
-    conferenceCode: c.creditType === "none" ? "" : `1001-${String(i + 1).padStart(3, "0")}-${int(100, 999)}-${int(1000, 9999)}`,
+    activityCodes: c.creditType === "none" ? [] : mockCodes("1001", i + 1, c.status === "draft" ? [2026] : [2025, 2026]),
     previewVideoId: videos[c.videoIdx[0]].id,
     maxStudents: i % 3 === 0 ? 500 : null,
     enrollDeadline: c.status === "published" ? daysAhead(int(30, 120)) : null,
@@ -311,7 +319,7 @@ export const articles: Article[] = [
     price: a.price,
     creditType: a.creditType as Article["creditType"],
     credits: a.credits,
-    conferenceCode: a.creditType === "none" ? "" : `2001-${String(i + 1).padStart(3, "0")}-${int(100, 999)}-${int(1000, 9999)}`,
+    activityCodes: a.creditType === "none" ? [] : mockCodes("2001", i + 1, a.status === "draft" ? [2026] : [2025, 2026]),
     readMinutes: int(5, 15),
     views,
     testTakers,
@@ -352,8 +360,12 @@ pharmacists.forEach((p, pi) => {
       progress,
       watchPercent: completed ? 100 : progress,
       completed,
-      enrolledAt: daysAgo(int(10, 180)),
-      completedAt: completed ? daysAgo(int(0, 75)) : null,
+      ...(() => {
+        const doneAgo = int(0, 420);
+        return completed
+          ? { enrolledAt: daysAgo(doneAgo + int(7, 45)), completedAt: daysAgo(doneAgo) }
+          : { enrolledAt: daysAgo(int(10, 180)), completedAt: null };
+      })(),
       certificateCode: completed && c.hasCertificate ? `PA-${2026}-${String(enrollments.length + 1).padStart(5, "0")}` : null,
     });
   }
@@ -418,9 +430,10 @@ export const creditRecords: CreditRecord[] = enrollments
         refId: ref.id,
         refTitle: ref.title,
         credits: ref.credits,
-        conferenceCode: ref.conferenceCode,
+        activityCode: codeForYear(ref.activityCodes, new Date(e.completedAt!).getFullYear()) ?? "",
         earnedAt: e.completedAt!,
-        reportStatus: rnd() > 0.45 ? "submitted" : "pending",
+        // รายการเก่ากว่า 45 วันส่งรายงานไปแล้ว รายการใหม่สุ่มว่าส่งหรือยัง
+        reportStatus: new Date(e.completedAt!) < new Date(daysAgo(45)) || rnd() > 0.45 ? "submitted" : "pending",
       } as CreditRecord,
     ];
   });
@@ -628,7 +641,9 @@ export const monthlyRevenue = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.�
 export const cpeSettings: CpeSettings = {
   targetCredits: 100,
   cycleYears: 5,
+  firstCycleStartYear: 2015,
+  minPerYear: 10,
   warnMonthsBeforeEnd: 12,
   reportWithinDays: 30,
-  requireConferenceCode: true,
+  requireActivityCode: true,
 };

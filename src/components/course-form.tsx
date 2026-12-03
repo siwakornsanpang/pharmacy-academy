@@ -9,6 +9,7 @@ import { useStore, newId } from "@/lib/store";
 import { baht, dateTh, duration, toDateInput } from "@/lib/format";
 import { infoList, toast } from "@/lib/alert";
 import { coursePublishBlockers } from "@/lib/rules";
+import { ActivityCodesEditor, codesText } from "./activity-codes";
 
 const A = "/backoffice/module/academy";
 const STEPS = ["ข้อมูลพื้นฐานของคอร์ส", "ราคา / CPE / วิดีโอตัวอย่าง", "การตั้งค่าเปิดเรียน", "ตรวจสอบก่อนบันทึก"];
@@ -31,7 +32,7 @@ export function emptyCourse(): Course {
     price: 0,
     creditType: "CPE",
     credits: 1,
-    conferenceCode: "",
+    activityCodes: [],
     previewVideoId: null,
     maxStudents: null,
     enrollDeadline: null,
@@ -211,11 +212,11 @@ export function CourseForm({ initial, isNew }: { initial: Course; isNew: boolean
               />
               {c.creditType !== "none" && (
                 <div className={s.grid2}>
-                  <Field label={`จำนวน ${c.creditType} Credit`}>
-                    <input type="number" step={0.5} min={0} value={c.credits} onChange={(e) => set("credits", Number(e.target.value))} />
+                  <Field label={`จำนวน ${c.creditType} Credit`} hint="(ตามที่ ศศภ. รับรอง)">
+                    <input type="number" step={0.25} min={0} value={c.credits} onChange={(e) => set("credits", Number(e.target.value))} />
                   </Field>
-                  <Field label="Conference Code" hint="(จำเป็นก่อนเผยแพร่ — รหัสกิจกรรมจากศูนย์การศึกษาต่อเนื่อง)">
-                    <input value={c.conferenceCode} onChange={(e) => set("conferenceCode", e.target.value)} placeholder="1001-xxx-xxx-xxxx" />
+                  <Field label="รหัสกิจกรรม (Conference Code) รายปี" hint="(ต้องมีของปีปัจจุบันก่อนเผยแพร่)">
+                    <ActivityCodesEditor codes={c.activityCodes} onChange={(v) => set("activityCodes", v)} />
                   </Field>
                 </div>
               )}
@@ -277,7 +278,7 @@ export function CourseForm({ initial, isNew }: { initial: Course; isNew: boolean
               <dt>ผู้สอน</dt><dd>{c.instructor || "—"}</dd>
               <dt>ระดับ / ภาษา</dt><dd>{LEVEL_LABEL[c.level]} · {c.language}</dd>
               <dt>ราคา</dt><dd>{c.price > 0 ? baht(c.price) : "ฟรี"}</dd>
-              <dt>หน่วยกิต</dt><dd>{c.creditType === "none" ? "ไม่มี" : `${c.credits} ${c.creditType}`} {c.conferenceCode && <span className={s.mono}>({c.conferenceCode})</span>}</dd>
+              <dt>หน่วยกิต</dt><dd>{c.creditType === "none" ? "ไม่มี" : `${c.credits} ${c.creditType}`} {c.activityCodes.length > 0 && <div className={`${s.tiny} ${s.mono}`}>{codesText(c.activityCodes)}</div>}</dd>
               <dt>วิดีโอตัวอย่าง</dt><dd>{preview?.name ?? "—"}</dd>
               <dt>จำนวนรับ</dt><dd>{c.maxStudents ?? "ไม่จำกัด"}</dd>
               <dt>ปิดรับสมัคร</dt><dd>{dateTh(c.enrollDeadline)}</dd>
