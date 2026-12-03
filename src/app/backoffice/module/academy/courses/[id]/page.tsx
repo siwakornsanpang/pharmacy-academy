@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp, Archive, FileText, HelpCircle, ListChecks, Pencil, 
 import type { Course, Lesson } from "@/lib/mock/types";
 import { Badge, Card, Cover, Field, Modal, Page, PageHeader, Progress, StatCard, Stats, Tabs, s } from "@/components/ui";
 import { QuizEditor } from "@/components/quiz";
+import { LearnersPanel } from "@/components/learners-panel";
 import { useStore, newId } from "@/lib/store";
 import { baht, dateTh, duration, num, STATUS_LABEL, STATUS_TONE } from "@/lib/format";
 import { confirmDialog, infoList, toast } from "@/lib/alert";
@@ -225,29 +226,7 @@ function CourseDetail() {
         />
       )}
 
-      {tab === "learners" && (
-        <div className={s.tableWrap}>
-          <table className={s.table}>
-            <thead><tr><th>เภสัชกร</th><th>เลข ภ.</th><th>ความคืบหน้า</th><th>ลงทะเบียน</th><th>สถานะ</th><th>ใบรับรอง</th></tr></thead>
-            <tbody>
-              {learners.length === 0 && <tr><td colSpan={6} className={s.empty}>ยังไม่มีผู้เรียน</td></tr>}
-              {learners.map((e) => {
-                const p = pharmacists.find((x) => x.id === e.pharmacistId);
-                return (
-                  <tr key={e.id}>
-                    <td><Link className={s.link} href={`${A}/pharmacists/${p?.id}`}>{p?.name}</Link></td>
-                    <td className={s.mono}>{p?.license}</td>
-                    <td style={{ minWidth: 160 }}><div className={s.row}><Progress value={e.progress} /><span className={s.tiny}>{e.progress}%</span></div></td>
-                    <td>{dateTh(e.enrolledAt)}</td>
-                    <td>{e.completed ? <Badge tone="success">จบแล้ว</Badge> : <Badge tone="warning">กำลังเรียน</Badge>}</td>
-                    <td className={s.mono}>{e.certificateCode ?? "—"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {tab === "learners" && <LearnersPanel course={c} />}
 
       {addLesson && (
         <AddLessonModal

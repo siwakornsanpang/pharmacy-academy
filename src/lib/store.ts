@@ -53,7 +53,7 @@ const SEED: Collections = {
   gradingAttempts: seed.gradingAttempts,
 };
 
-const PREFIX = "pa_mock_v2_";
+const PREFIX = "pa_mock_v3_";
 const cache: Partial<Collections> = {};
 const listeners = new Set<() => void>();
 

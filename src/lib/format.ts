@@ -50,3 +50,17 @@ export const ORDER_STATUS = {
   CANCELLED: { label: "ยกเลิก", tone: "muted" },
   REFUNDED: { label: "คืนเงินแล้ว", tone: "danger" },
 } as const;
+
+export const GRANT_REASON = {
+  free: "ให้เรียนฟรี (วิทยากร / กรรมการ / ทุน)",
+  offline_payment: "ชำระนอกระบบ (โอน / เงินสด)",
+  organization: "หน่วยงานชำระให้ (อบรมกลุ่ม)",
+  fix: "แก้ปัญหาให้ผู้เรียน",
+} as const;
+
+export const GRANT_REASON_SHORT = {
+  free: "ให้ฟรี",
+  offline_payment: "ชำระนอกระบบ",
+  organization: "หน่วยงานชำระ",
+  fix: "แก้ปัญหา",
+} as const;

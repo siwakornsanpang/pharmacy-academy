@@ -173,7 +173,16 @@ export interface Enrollment {
   enrolledAt: string;
   completedAt: string | null;
   certificateCode: string | null;
+  // ที่มาของสิทธิ์เรียน: ซื้อ/สมัครเอง หรือเจ้าหน้าที่ให้สิทธิ์จากหลังบ้าน (ไม่มี = ซื้อ/สมัครเอง)
+  source?: "self" | "manual";
+  grantReason?: GrantReason;
+  grantedBy?: string;
+  grantNote?: string;
+  accessUntil?: string | null; // วันหมดสิทธิ์เรียน (null = ตามวันสิ้นสุดคอร์ส)
+  revokedAt?: string | null;
 }
+
+export type GrantReason = "free" | "offline_payment" | "organization" | "fix";
 
 export interface CreditRecord {
   id: string;

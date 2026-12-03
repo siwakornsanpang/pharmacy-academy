@@ -372,6 +372,35 @@ pharmacists.forEach((p, pi) => {
   }
 });
 
+// ตัวอย่างสิทธิ์ที่เจ้าหน้าที่ให้ด้วยมือ
+[
+  { ph: "ph-26", course: "course-1", reason: "organization" as const, note: "รพ.ศิริราช อบรมกลุ่ม รุ่น 1/2569", d: 6 },
+  { ph: "ph-27", course: "course-1", reason: "organization" as const, note: "รพ.ศิริราช อบรมกลุ่ม รุ่น 1/2569", d: 6 },
+  { ph: "ph-28", course: "course-1", reason: "organization" as const, note: "รพ.ศิริราช อบรมกลุ่ม รุ่น 1/2569", d: 6 },
+  { ph: "ph-30", course: "course-4", reason: "free" as const, note: "วิทยากรรับเชิญ", d: 15 },
+  { ph: "ph-31", course: "course-2", reason: "offline_payment" as const, note: "โอนเงินแล้ว ระบบไม่ตัดสถานะ (ใบเสร็จ 0451/2569)", d: 3 },
+].forEach((g) => {
+  if (enrollments.some((e) => e.pharmacistId === g.ph && e.refId === g.course)) return;
+  enrollments.push({
+    id: `en-m${enrollments.length + 1}`,
+    pharmacistId: g.ph,
+    kind: "course",
+    refId: g.course,
+    progress: g.d > 10 ? 60 : 15,
+    watchPercent: g.d > 10 ? 60 : 15,
+    completed: false,
+    enrolledAt: daysAgo(g.d),
+    completedAt: null,
+    certificateCode: null,
+    source: "manual",
+    grantReason: g.reason,
+    grantedBy: "admin",
+    grantNote: g.note,
+    accessUntil: null,
+    revokedAt: null,
+  });
+});
+
 // ---------- Credit records (CPE) ----------
 export const creditRecords: CreditRecord[] = enrollments
   .filter((e) => e.completed)

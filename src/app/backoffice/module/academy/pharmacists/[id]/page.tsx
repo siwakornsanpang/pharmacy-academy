@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Award, BookOpen, CheckCircle2, Wallet } from "lucide-react";
 import { Badge, Card, Page, PageHeader, Progress, StatCard, Stats, Tabs, s } from "@/components/ui";
 import { useStore } from "@/lib/store";
-import { baht, dateTh, METHOD_LABEL, ORDER_STATUS } from "@/lib/format";
+import { baht, dateTh, GRANT_REASON_SHORT, METHOD_LABEL, ORDER_STATUS } from "@/lib/format";
 import { confirmDialog, toast } from "@/lib/alert";
 
 const A = "/backoffice/module/academy";
@@ -106,7 +106,10 @@ export default function PharmacistDetailPage() {
                     <td><Badge tone={e.kind === "course" ? "brand" : "info"}>{e.kind === "course" ? "คอร์ส" : "บทความ"}</Badge></td>
                     <td style={{ minWidth: 160 }}><div className={s.row}><Progress value={e.progress} /><span className={s.tiny}>{e.progress}%</span></div></td>
                     <td>{dateTh(e.enrolledAt)}</td>
-                    <td>{e.completed ? <Badge tone="success">จบแล้ว {dateTh(e.completedAt)}</Badge> : <Badge tone="warning">กำลังเรียน</Badge>}</td>
+                    <td>
+                      {e.revokedAt ? <Badge tone="danger">ถอนสิทธิ์แล้ว</Badge> : e.completed ? <Badge tone="success">จบแล้ว {dateTh(e.completedAt)}</Badge> : <Badge tone="warning">กำลังเรียน</Badge>}
+                      {e.source === "manual" && <div className={s.tiny}>เจ้าหน้าที่ให้สิทธิ์: {GRANT_REASON_SHORT[e.grantReason ?? "free"]}</div>}
+                    </td>
                   </tr>
                 );
               })}
