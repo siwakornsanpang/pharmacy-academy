@@ -59,7 +59,6 @@ export default function CoursesPage() {
         <select value={credit} onChange={(e) => setCredit(e.target.value)}>
           <option value="">ทุกประเภทหน่วยกิต</option>
           <option value="CPE">CPE</option>
-          <option value="CME">CME</option>
           <option value="none">ไม่มีหน่วยกิต</option>
         </select>
       </div>

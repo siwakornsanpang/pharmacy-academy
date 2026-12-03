@@ -193,12 +193,12 @@ export function CourseForm({ initial, isNew }: { initial: Course; isNew: boolean
               )}
             </div>
           </Card>
-          <Card title="หน่วยกิตการศึกษาต่อเนื่อง (CPE / CME)" sub="ผู้เรียนจะได้รับหน่วยกิตเมื่อเรียนจบและสอบผ่าน">
+          <Card title="หน่วยกิตการศึกษาต่อเนื่อง (CPE)" sub="ผู้เรียนจะได้รับหน่วยกิตเมื่อเรียนจบและสอบผ่าน">
             <div className={s.stack}>
               <Segment<CreditType>
                 value={c.creditType}
                 onChange={(v) => set("creditType", v)}
-                options={[{ id: "CPE", label: "CPE" }, { id: "CME", label: "CME" }, { id: "none", label: "ไม่มีหน่วยกิต" }]}
+                options={[{ id: "CPE", label: "CPE" }, { id: "none", label: "ไม่มีหน่วยกิต" }]}
               />
               {c.creditType !== "none" && (
                 <div className={s.grid2}>

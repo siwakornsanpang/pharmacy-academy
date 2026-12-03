@@ -23,7 +23,6 @@ export default function DashboardPage() {
   const paid = orders.filter((o) => o.status === "PAID");
   const monthRevenue = paid.filter((o) => o.createdAt >= "2026-11-03").reduce((a, o) => a + o.total, 0);
   const cpe = credits.filter((c) => c.type === "CPE").reduce((a, c) => a + c.credits, 0);
-  const cme = credits.filter((c) => c.type === "CME").reduce((a, c) => a + c.credits, 0);
   const recent = [...enrollments].sort((a, b) => b.enrolledAt.localeCompare(a.enrolledAt)).slice(0, 6);
   const top = [...courses].filter((c) => c.status === "published").sort((a, b) => b.enrollments - a.enrollments).slice(0, 5);
   const pendingGrading = grading.filter((g) => g.status === "pending").length;
@@ -55,7 +54,7 @@ export default function DashboardPage() {
         <StatCard icon={<BookOpen size={22} />} label="คอร์สที่เผยแพร่" value={num(courses.filter((c) => c.status === "published").length)} hint={`ทั้งหมด ${courses.length} คอร์ส`} />
         <StatCard icon={<FileText size={22} />} label="บทความที่เผยแพร่" value={num(articles.filter((a) => a.status === "published").length)} hint={`ทั้งหมด ${articles.length} บทความ`} />
         <StatCard icon={<Wallet size={22} />} label="รายได้ 30 วันล่าสุด" value={baht(monthRevenue)} trend={12} hint="จากเดือนก่อน" />
-        <StatCard icon={<Award size={22} />} label="หน่วยกิตที่ออก" value={`${num(cpe)} CPE`} hint={`${num(cme)} CME`} />
+        <StatCard icon={<Award size={22} />} label="หน่วยกิตที่ออก" value={`${num(cpe)} CPE`} hint="หน่วยกิตการศึกษาต่อเนื่อง" />
       </Stats>
 
       <div className={s.grid3} style={{ marginBottom: "1.1rem" }}>

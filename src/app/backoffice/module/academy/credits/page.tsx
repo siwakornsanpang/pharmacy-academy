@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Award, BookOpen, Download, Send, Users } from "lucide-react";
-import { Badge, Card, Page, PageHeader, Segment, StatCard, Stats, Tabs, s } from "@/components/ui";
+import { Badge, Card, Page, PageHeader, StatCard, Stats, Tabs, s } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { dateTh, num } from "@/lib/format";
 import { confirmDialog, toast } from "@/lib/alert";
@@ -16,7 +16,7 @@ export default function CreditsPage() {
   const [pharmacists] = useStore("pharmacists");
   const [courses] = useStore("courses");
   const [articles] = useStore("articles");
-  const [type, setType] = useState<"all" | "CPE" | "CME">("all");
+  const type = "CPE";
   const [tab, setTab] = useState<Tab>("records");
   const [q, setQ] = useState("");
   const [report, setReport] = useState("");
@@ -25,7 +25,7 @@ export default function CreditsPage() {
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
     return records
-      .filter((r) => (type === "all" || r.type === type) && (!report || r.reportStatus === report))
+      .filter((r) => r.type === type && (!report || r.reportStatus === report))
       .filter((r) => {
         if (!t) return true;
         const p = pharmacists.find((x) => x.id === r.pharmacistId);
@@ -34,13 +34,13 @@ export default function CreditsPage() {
       .sort((a, b) => b.earnedAt.localeCompare(a.earnedAt));
   }, [records, pharmacists, type, q, report]);
 
-  const scoped = records.filter((r) => type === "all" || r.type === type);
+  const scoped = records.filter((r) => r.type === type);
   const thisMonth = scoped.filter((r) => r.earnedAt >= "2026-12-01").reduce((n, r) => n + r.credits, 0);
   const thisYear = scoped.filter((r) => r.earnedAt >= "2026-01-01").reduce((n, r) => n + r.credits, 0);
   const sources = [
     ...courses.filter((c) => c.creditType !== "none").map((c) => ({ kind: "course" as const, id: c.id, title: c.title, type: c.creditType, credits: c.credits, code: c.conferenceCode, status: c.status })),
     ...articles.filter((a) => a.creditType !== "none").map((a) => ({ kind: "article" as const, id: a.id, title: a.title, type: a.creditType, credits: a.credits, code: a.conferenceCode, status: a.status })),
-  ].filter((x) => type === "all" || x.type === type);
+  ].filter((x) => x.type === type);
 
   const pendingIds = rows.filter((r) => r.reportStatus === "pending").map((r) => r.id);
   const submit = async () => {
@@ -55,9 +55,9 @@ export default function CreditsPage() {
   return (
     <Page wide>
       <PageHeader
-        title="CPE / CME"
+        title="CPE"
         subtitle="รายงานและจัดการหน่วยกิตการศึกษาต่อเนื่องของเภสัชกร"
-        crumbs={[{ label: "CPE / CME" }]}
+        crumbs={[{ label: "CPE" }]}
         actions={
           <>
             <button className={s.ghost} type="button" onClick={() => toast("ส่งออกรายงาน Excel (mockup)", "info")}><Download size={16} /> ส่งออกรายงาน</button>
@@ -65,10 +65,6 @@ export default function CreditsPage() {
           </>
         }
       />
-
-      <div style={{ marginBottom: "1rem" }}>
-        <Segment value={type} onChange={setType} options={[{ id: "all", label: "ทั้งหมด" }, { id: "CPE", label: "CPE" }, { id: "CME", label: "CME" }]} />
-      </div>
 
       <Stats>
         <StatCard icon={<Award size={22} />} label="หน่วยกิตออกเดือนนี้" value={num(thisMonth)} />

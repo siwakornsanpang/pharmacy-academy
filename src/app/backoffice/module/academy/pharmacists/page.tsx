@@ -30,7 +30,7 @@ export default function PharmacistsPage() {
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const view = rows.slice((page - 1) * PAGE, page * PAGE);
 
-  const sumCredits = (id: string, type: "CPE" | "CME") => credits.filter((c) => c.pharmacistId === id && c.type === type).reduce((a, c) => a + c.credits, 0);
+  const sumCredits = (id: string, type: "CPE") => credits.filter((c) => c.pharmacistId === id && c.type === type).reduce((a, c) => a + c.credits, 0);
   const totalCpe = credits.filter((c) => c.type === "CPE").reduce((a, c) => a + c.credits, 0);
 
   const toggle = async (id: string) => {
@@ -78,7 +78,6 @@ export default function PharmacistsPage() {
               <th>สถานที่ทำงาน</th>
               <th className={s.center}>คอร์ส/บทความ</th>
               <th className={s.center}>CPE</th>
-              <th className={s.center}>CME</th>
               <th>สมัครเมื่อ</th>
               <th>สถานะ</th>
               <th></th>
@@ -98,7 +97,6 @@ export default function PharmacistsPage() {
                 <td>{p.workplace}</td>
                 <td className={s.center}>{enrollments.filter((e) => e.pharmacistId === p.id).length}</td>
                 <td className={s.center}>{sumCredits(p.id, "CPE")}</td>
-                <td className={s.center}>{sumCredits(p.id, "CME")}</td>
                 <td>{dateTh(p.joinedAt)}</td>
                 <td>{p.status === "active" ? <Badge tone="success">ใช้งานอยู่</Badge> : <Badge tone="muted">ปิดการใช้งาน</Badge>}</td>
                 <td className={s.right}>

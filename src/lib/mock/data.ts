@@ -181,7 +181,7 @@ const courseSeeds: CourseSeed[] = [
   { title: "ทักษะการสื่อสารกับผู้ป่วยในร้านยา", summary: "เทคนิคการซักประวัติและการให้คำปรึกษาอย่างมีประสิทธิภาพ", categoryId: "cat-2", subcategoryId: "sub-3", tags: ["ร้านยา"], instructor: "ภก.ธีรวัฒน์ มีสุข", price: 0, creditType: "CPE", credits: 1.5, status: "published", cover: "#3b6b9a", videoIdx: [4, 5] },
   { title: "กฎหมายเภสัชกรรม 2026 ที่ต้องรู้", summary: "สรุปการเปลี่ยนแปลงสำคัญของ พ.ร.บ.ยา และจรรยาบรรณวิชาชีพ", categoryId: "cat-3", subcategoryId: "sub-5", tags: ["กฎหมาย"], instructor: "อ.ภก.สมศักดิ์ นิติธรรม", price: 900, creditType: "CPE", credits: 2, status: "published", cover: "#8a5a2b", videoIdx: [6, 7] },
   { title: "GMP สำหรับเภสัชกรโรงงาน", summary: "หลักเกณฑ์วิธีการที่ดีในการผลิตยาและการทวนสอบ", categoryId: "cat-4", subcategoryId: "sub-6", tags: ["GMP"], instructor: "ภญ.ดร.อัญชลี ผลิตดี", price: 2500, creditType: "CPE", credits: 4, status: "published", cover: "#555b38", videoIdx: [8, 9] },
-  { title: "Antibiotic Stewardship & AMR", summary: "บทบาทเภสัชกรในการลดเชื้อดื้อยา", categoryId: "cat-1", subcategoryId: null, tags: ["ยาปฏิชีวนะ", "AMR"], instructor: "ผศ.ภก.ดร.กฤษดา ปลอดเชื้อ", price: 1800, creditType: "CME", credits: 3, status: "published", cover: "#9b3b3b", videoIdx: [10, 11] },
+  { title: "Antibiotic Stewardship & AMR", summary: "บทบาทเภสัชกรในการลดเชื้อดื้อยา", categoryId: "cat-1", subcategoryId: null, tags: ["ยาปฏิชีวนะ", "AMR"], instructor: "ผศ.ภก.ดร.กฤษดา ปลอดเชื้อ", price: 1800, creditType: "CPE", credits: 3, status: "published", cover: "#9b3b3b", videoIdx: [10, 11] },
   { title: "การใช้ยาอย่างปลอดภัยในผู้สูงอายุ", summary: "Beers criteria, deprescribing และการทบทวนรายการยา", categoryId: "cat-1", subcategoryId: "sub-2", tags: ["ผู้สูงอายุ"], instructor: "ภญ.ดร.นภา อายุยืน", price: 1500, creditType: "CPE", credits: 3, status: "draft", cover: "#7a4f9a", videoIdx: [12, 13] },
   { title: "สมุนไพรกับปฏิกิริยาระหว่างยา", summary: "หลักฐานเชิงประจักษ์และข้อควรระวังในการใช้ร่วมกับยาแผนปัจจุบัน", categoryId: "cat-5", subcategoryId: null, tags: ["สมุนไพร"], instructor: "ภก.ดร.ไพโรจน์ สมุนไพร", price: 600, creditType: "none", credits: 0, status: "draft", cover: "#4f7a3a", videoIdx: [14] },
   { title: "เภสัชกรรมคลินิกขั้นสูง (รุ่นปี 2025)", summary: "คอร์สรุ่นเก่า เก็บไว้เพื่อการอ้างอิงใบรับรอง", categoryId: "cat-1", subcategoryId: null, tags: [], instructor: "คณะวิทยากรสภาเภสัชกรรม", price: 3500, creditType: "CPE", credits: 6, status: "archived", cover: "#6b705c", videoIdx: [15] },
@@ -289,7 +289,7 @@ export const articles: Article[] = [
   { title: "อัปเดตแนวทางการรักษาเบาหวาน 2026", categoryId: "cat-1", tags: ["เบาหวาน"], author: "ภญ.ดร.วิไลวรรณ ศรีงาม", cover: "#737300", status: "published", price: 0, creditType: "CPE", credits: 1 },
   { title: "เภสัชกรกับการคัดกรองความดันโลหิตในร้านยา", categoryId: "cat-2", tags: ["ความดัน", "ร้านยา"], author: "ภก.ธีรวัฒน์ มีสุข", cover: "#2f7d5b", status: "published", price: 150, creditType: "CPE", credits: 1 },
   { title: "สรุป พ.ร.บ.ยา ฉบับใหม่ใน 10 นาที", categoryId: "cat-3", tags: ["กฎหมาย"], author: "อ.ภก.สมศักดิ์ นิติธรรม", cover: "#8a5a2b", status: "published", price: 0, creditType: "none", credits: 0 },
-  { title: "การใช้ยาปฏิชีวนะอย่างสมเหตุผลในเด็ก", categoryId: "cat-1", tags: ["ยาปฏิชีวนะ", "AMR"], author: "ผศ.ภก.ดร.กฤษดา ปลอดเชื้อ", cover: "#9b3b3b", status: "published", price: 200, creditType: "CME", credits: 1.5 },
+  { title: "การใช้ยาปฏิชีวนะอย่างสมเหตุผลในเด็ก", categoryId: "cat-1", tags: ["ยาปฏิชีวนะ", "AMR"], author: "ผศ.ภก.ดร.กฤษดา ปลอดเชื้อ", cover: "#9b3b3b", status: "published", price: 200, creditType: "CPE", credits: 1.5 },
   { title: "กัญชาทางการแพทย์: หลักฐานและข้อควรระวัง", categoryId: "cat-5", tags: ["สมุนไพร"], author: "ภก.ดร.ไพโรจน์ สมุนไพร", cover: "#4f7a3a", status: "draft", price: 0, creditType: "CPE", credits: 1 },
   { title: "วัคซีนไข้หวัดใหญ่ในผู้สูงอายุ", categoryId: "cat-1", tags: ["วัคซีน", "ผู้สูงอายุ"], author: "ภญ.ดร.นภา อายุยืน", cover: "#3b6b9a", status: "draft", price: 0, creditType: "CPE", credits: 0.5 },
   { title: "บทความเก่า: แนวทาง GMP ปี 2024", categoryId: "cat-4", tags: ["GMP"], author: "ภญ.ดร.อัญชลี ผลิตดี", cover: "#6b705c", status: "archived", price: 0, creditType: "CPE", credits: 1 },
@@ -372,7 +372,7 @@ pharmacists.forEach((p, pi) => {
   }
 });
 
-// ---------- Credit records (CPE / CME) ----------
+// ---------- Credit records (CPE) ----------
 export const creditRecords: CreditRecord[] = enrollments
   .filter((e) => e.completed)
   .flatMap((e) => {

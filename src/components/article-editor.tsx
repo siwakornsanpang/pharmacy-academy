@@ -202,9 +202,9 @@ export function ArticleEditor({ initial, isNew }: { initial: Article; isNew: boo
             </div>
             <p className={s.tiny} style={{ marginBottom: 0 }}>บทความที่มีค่าใช้จ่าย ผู้อ่านต้องชำระเงินก่อนอ่านและทำแบบทดสอบ</p>
           </Card>
-          <Card title="หน่วยกิต CPE / CME" sub="ได้รับเมื่ออ่านจบและทำแบบทดสอบผ่าน">
+          <Card title="หน่วยกิต CPE" sub="ได้รับเมื่ออ่านจบและทำแบบทดสอบผ่าน">
             <div className={s.stack}>
-              <Segment<CreditType> value={a.creditType} onChange={(v) => set("creditType", v)} options={[{ id: "CPE", label: "CPE" }, { id: "CME", label: "CME" }, { id: "none", label: "ไม่มีหน่วยกิต" }]} />
+              <Segment<CreditType> value={a.creditType} onChange={(v) => set("creditType", v)} options={[{ id: "CPE", label: "CPE" }, { id: "none", label: "ไม่มีหน่วยกิต" }]} />
               {a.creditType !== "none" && (
                 <div className={s.grid2}>
                   <Field label={`จำนวน ${a.creditType} Credit`}><input type="number" step={0.5} min={0} value={a.credits} onChange={(e) => set("credits", Number(e.target.value))} /></Field>

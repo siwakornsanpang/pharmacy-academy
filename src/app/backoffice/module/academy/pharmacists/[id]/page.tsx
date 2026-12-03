@@ -78,7 +78,6 @@ export default function PharmacistDetailPage() {
           icon={<Award size={22} />}
           label="หน่วยกิตที่ได้รับ"
           value={`${myCredits.filter((c) => c.type === "CPE").reduce((a, c) => a + c.credits, 0)} CPE`}
-          hint={`${myCredits.filter((c) => c.type === "CME").reduce((a, c) => a + c.credits, 0)} CME`}
         />
       </Stats>
 
@@ -89,7 +88,7 @@ export default function PharmacistDetailPage() {
           { id: "learning", label: `การเรียน (${mine.length})` },
           { id: "payments", label: `การชำระเงิน (${myOrders.length})` },
           { id: "certificates", label: `ใบรับรอง (${mine.filter((e) => e.certificateCode).length})` },
-          { id: "credits", label: `CPE / CME (${myCredits.length})` },
+          { id: "credits", label: `CPE (${myCredits.length})` },
         ]}
       />
 
