@@ -9,16 +9,16 @@ export interface MockStaff {
 
 export function getStaff(): MockStaff | null {
   if (typeof window === "undefined") return null;
-  const raw = sessionStorage.getItem(KEY);
+  const raw = localStorage.getItem(KEY);
   return raw ? (JSON.parse(raw) as MockStaff) : null;
 }
 
 export function loginMock(username: string) {
   const staff: MockStaff = { username: username || "admin", displayName: username || "Administrator" };
-  sessionStorage.setItem(KEY, JSON.stringify(staff));
+  localStorage.setItem(KEY, JSON.stringify(staff));
   return staff;
 }
 
 export function logoutMock() {
-  sessionStorage.removeItem(KEY);
+  localStorage.removeItem(KEY);
 }
