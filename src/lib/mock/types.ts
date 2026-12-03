@@ -1,0 +1,256 @@
+// ==========================================
+// Mock domain types — อิงฟังก์ชันจาก Showrdowr/backoffice
+// ผู้ใช้มีแค่ "เภสัชกร" (ผู้ดูแล = ใครก็ตามที่เข้าระบบ backoffice ได้)
+// ==========================================
+
+export type Status = "draft" | "published" | "archived";
+export type CreditType = "CPE" | "CME" | "none";
+export type QuestionType = "MULTIPLE_CHOICE" | "TRUE_FALSE" | "FREE_TEXT";
+
+export interface Pharmacist {
+  id: string;
+  name: string;
+  license: string; // เลข ภ.
+  email: string;
+  phone: string;
+  workplace: string;
+  status: "active" | "inactive";
+  joinedAt: string;
+  lastLoginAt: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  description: string;
+  color: string;
+  subcategories: { id: string; name: string }[];
+}
+
+export interface Option {
+  id: string;
+  text: string;
+  isCorrect: boolean;
+}
+
+export interface Question {
+  id: string;
+  type: QuestionType;
+  text: string;
+  options: Option[];
+  score: number;
+  /** ใช้กับคำถามระหว่างวิดีโอ: วินาทีที่คำถามเด้งขึ้น */
+  atSeconds?: number;
+}
+
+export interface QuizSettings {
+  passPercent: number;
+  maxAttempts: number | null; // null = ไม่จำกัด
+  timeLimitMinutes: number | null;
+  questions: Question[];
+}
+
+export interface LessonDocument {
+  id: string;
+  name: string;
+  sizeKb: number;
+}
+
+export interface Lesson {
+  id: string;
+  title: string;
+  description: string;
+  videoId: string | null;
+  documents: LessonDocument[];
+  videoQuestions: Question[];
+  quiz: QuizSettings | null;
+}
+
+export interface Course {
+  id: string;
+  title: string;
+  summary: string;
+  details: string;
+  categoryId: string;
+  subcategoryId: string | null;
+  tags: string[];
+  instructor: string;
+  language: string;
+  level: "ALL" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+  price: number; // 0 = ฟรี
+  creditType: CreditType;
+  credits: number;
+  conferenceCode: string;
+  previewVideoId: string | null;
+  maxStudents: number | null;
+  enrollDeadline: string | null;
+  endAt: string | null;
+  hasCertificate: boolean;
+  status: Status;
+  cover: string; // สีปก (mock)
+  enrollments: number;
+  completions: number;
+  rating: number;
+  revenue: number;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+  lessons: Lesson[];
+  exam: QuizSettings | null;
+}
+
+export interface Article {
+  id: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  categoryId: string;
+  tags: string[];
+  author: string;
+  cover: string;
+  status: Status;
+  price: number;
+  creditType: CreditType;
+  credits: number;
+  conferenceCode: string;
+  readMinutes: number;
+  views: number;
+  testTakers: number;
+  passed: number;
+  createdAt: string;
+  publishedAt: string | null;
+  test: QuizSettings | null;
+}
+
+export type VideoStatus = "PROCESSING" | "READY" | "FAILED";
+
+export interface Video {
+  id: string;
+  name: string;
+  categoryId: string;
+  courseId: string | null;
+  durationSec: number;
+  status: VideoStatus;
+  provider: "VIMEO";
+  resourceId: string;
+  createdAt: string;
+}
+
+export interface GradingAnswer {
+  id: string;
+  questionText: string;
+  type: QuestionType;
+  options?: Option[];
+  answerText: string;
+  maxScore: number;
+  autoScore?: number; // ข้อที่ตรวจอัตโนมัติแล้ว
+  score?: number;
+  feedback?: string;
+  modelAnswer?: string;
+}
+
+export interface GradingAttempt {
+  id: string;
+  pharmacistId: string;
+  source: "course" | "article";
+  refId: string;
+  title: string;
+  passPercent: number;
+  submittedAt: string;
+  status: "pending" | "graded";
+  gradedAt?: string;
+  answers: GradingAnswer[];
+}
+
+export interface Enrollment {
+  id: string;
+  pharmacistId: string;
+  kind: "course" | "article";
+  refId: string;
+  progress: number; // %
+  watchPercent: number;
+  completed: boolean;
+  enrolledAt: string;
+  completedAt: string | null;
+  certificateCode: string | null;
+}
+
+export interface CreditRecord {
+  id: string;
+  pharmacistId: string;
+  type: "CPE" | "CME";
+  source: "course" | "article";
+  refId: string;
+  refTitle: string;
+  credits: number;
+  conferenceCode: string;
+  earnedAt: string;
+  reportStatus: "pending" | "submitted";
+}
+
+export type OrderStatus = "PENDING" | "PAID" | "CANCELLED" | "REFUNDED";
+export type PayMethod = "credit_card" | "promptpay" | "bank_transfer";
+
+export interface OrderItem {
+  kind: "course" | "article";
+  refId: string;
+  title: string;
+  price: number;
+}
+
+export interface Order {
+  id: string;
+  orderNo: string;
+  pharmacistId: string;
+  items: OrderItem[];
+  subtotal: number;
+  discount: number;
+  couponCode: string | null;
+  total: number;
+  method: PayMethod;
+  status: OrderStatus;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface Transaction {
+  id: string;
+  ref: string;
+  orderId: string;
+  gateway: string;
+  method: PayMethod;
+  amount: number;
+  status: "SUCCESS" | "PENDING" | "FAIL";
+  createdAt: string;
+}
+
+export interface RefundRequest {
+  id: string;
+  orderId: string;
+  pharmacistId: string;
+  itemTitle: string;
+  amount: number;
+  reason: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  requestedAt: string;
+  decidedAt: string | null;
+  note: string;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  name: string;
+  type: "PERCENT" | "FIXED";
+  value: number;
+  usageLimit: number;
+  perUserLimit: number;
+  minOrder: number;
+  startAt: string;
+  endAt: string;
+  active: boolean;
+  scope: "all" | "courses" | "categories";
+  courseIds: string[];
+  categoryIds: string[];
+  used: number;
+}

@@ -1,0 +1,267 @@
+"use client";
+
+import Link from "next/link";
+import { Suspense, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { ArrowDown, ArrowUp, Archive, FileText, HelpCircle, ListChecks, Pencil, Plus, Send, Trash2, Undo2, Video as VideoIcon } from "lucide-react";
+import type { Course, Lesson } from "@/lib/mock/types";
+import { Badge, Card, Cover, Field, Modal, Page, PageHeader, Progress, StatCard, Stats, Tabs, s } from "@/components/ui";
+import { QuizEditor } from "@/components/quiz";
+import { useStore, newId } from "@/lib/store";
+import { baht, dateTh, duration, num, STATUS_LABEL, STATUS_TONE } from "@/lib/format";
+import { confirmDialog, info, toast } from "@/lib/alert";
+
+const A = "/backoffice/module/academy";
+type Tab = "overview" | "lessons" | "exam" | "learners";
+
+export default function CourseDetailPage() {
+  return (
+    <Suspense>
+      <CourseDetail />
+    </Suspense>
+  );
+}
+
+function CourseDetail() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const search = useSearchParams();
+  const [courses, setCourses] = useStore("courses");
+  const [categories] = useStore("categories");
+  const [videos] = useStore("videos");
+  const [enrollments] = useStore("enrollments");
+  const [pharmacists] = useStore("pharmacists");
+  const [tab, setTab] = useState<Tab>((search.get("tab") as Tab) || "overview");
+  const [addLesson, setAddLesson] = useState(false);
+
+  const c = courses.find((x) => x.id === id);
+  if (!c) return <Page><PageHeader title="ไม่พบคอร์ส" crumbs={[{ label: "คอร์สเรียน", href: `${A}/courses` }]} /></Page>;
+
+  const update = (patch: Partial<Course>) => setCourses((list) => list.map((x) => (x.id === c.id ? { ...x, ...patch, updatedAt: new Date().toISOString() } : x)));
+  const cat = categories.find((x) => x.id === c.categoryId);
+  const learners = enrollments.filter((e) => e.kind === "course" && e.refId === c.id);
+  const totalVideo = c.lessons.reduce((a, l) => a + (videos.find((v) => v.id === l.videoId)?.durationSec ?? 0), 0);
+  const inVideoQ = c.lessons.reduce((a, l) => a + l.videoQuestions.length, 0);
+
+  const setStatus = async (status: Course["status"]) => {
+    if (status === "published" && c.lessons.length === 0) return info("ยังเผยแพร่ไม่ได้", "ต้องมีบทเรียนอย่างน้อย 1 บท");
+    const label = { published: "เผยแพร่คอร์สนี้?", draft: "ยกเลิกการเผยแพร่ (กลับเป็นฉบับร่าง)?", archived: "ย้ายคอร์สไปเก็บถาวร?" }[status];
+    if (!(await confirmDialog(label, status === "archived" ? "ผู้เรียนเดิมยังเข้าถึงได้ แต่จะไม่เปิดรับผู้เรียนใหม่" : undefined))) return;
+    update({ status, publishedAt: status === "published" ? new Date().toISOString() : c.publishedAt });
+    toast("อัปเดตสถานะแล้ว");
+  };
+
+  const remove = async () => {
+    if (c.enrollments > 0 || learners.length > 0) {
+      if (await confirmDialog("คอร์สนี้ลบถาวรไม่ได้", `มีผู้เรียน ${num(c.enrollments)} คน / คำสั่งซื้อ / ใบรับรองผูกอยู่ ต้องการย้ายไปเก็บถาวรแทนหรือไม่?`, true)) {
+        update({ status: "archived" });
+        toast("ย้ายไปเก็บถาวรแล้ว");
+      }
+      return;
+    }
+    if (!(await confirmDialog(`ลบคอร์ส "${c.title}"?`, "การลบไม่สามารถย้อนกลับได้", true))) return;
+    setCourses((list) => list.filter((x) => x.id !== c.id));
+    toast("ลบคอร์สแล้ว");
+    router.push(`${A}/courses`);
+  };
+
+  const moveLesson = (idx: number, dir: -1 | 1) => {
+    const ls = [...c.lessons];
+    const j = idx + dir;
+    if (j < 0 || j >= ls.length) return;
+    [ls[idx], ls[j]] = [ls[j], ls[idx]];
+    update({ lessons: ls });
+  };
+  const deleteLesson = async (l: Lesson) => {
+    if (!(await confirmDialog(`ลบบทเรียน "${l.title}"?`, "คำถามระหว่างวิดีโอและคำถามท้ายบทจะถูกลบด้วย", true))) return;
+    update({ lessons: c.lessons.filter((x) => x.id !== l.id) });
+    toast("ลบบทเรียนแล้ว");
+  };
+
+  return (
+    <Page wide>
+      <PageHeader
+        title={c.title}
+        crumbs={[{ label: "คอร์สเรียน", href: `${A}/courses` }, { label: c.title }]}
+        actions={
+          <>
+            {c.status !== "published" && c.status !== "archived" && <button className={s.primary} type="button" onClick={() => setStatus("published")}><Send size={16} /> เผยแพร่</button>}
+            {c.status === "published" && <button className={s.ghost} type="button" onClick={() => setStatus("draft")}><Undo2 size={16} /> ยกเลิกเผยแพร่</button>}
+            {c.status === "archived" && <button className={s.ghost} type="button" onClick={() => setStatus("draft")}><Undo2 size={16} /> นำกลับมาเป็นฉบับร่าง</button>}
+            {c.status !== "archived" && <button className={s.ghost} type="button" onClick={() => setStatus("archived")}><Archive size={16} /> เก็บถาวร</button>}
+            <Link className={s.outline} href={`${A}/courses/${c.id}/edit`}><Pencil size={16} /> แก้ไขข้อมูล</Link>
+            <button className={s.danger} type="button" onClick={remove}><Trash2 size={16} /> ลบ</button>
+          </>
+        }
+      />
+
+      <Card>
+        <div className={s.row} style={{ alignItems: "flex-start", flexWrap: "nowrap", gap: "1.25rem" }}>
+          <div style={{ width: 300, flex: "0 0 auto" }}><Cover color={c.cover} label={c.title} size="lg" /></div>
+          <div style={{ flex: 1 }}>
+            <div className={s.row} style={{ marginBottom: 8 }}>
+              <Badge tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status]}</Badge>
+              <Badge tone="brand">{cat?.name}</Badge>
+              {c.creditType !== "none" && <Badge tone="info">{c.credits} {c.creditType}</Badge>}
+              {c.tags.map((t) => <span key={t} className={s.chip}>#{t}</span>)}
+            </div>
+            <p className={s.muted} style={{ marginTop: 0 }}>{c.summary}</p>
+            <dl className={s.kv} style={{ gridTemplateColumns: "120px 1fr 120px 1fr" }}>
+              <dt>ผู้สอน</dt><dd>{c.instructor || "—"}</dd>
+              <dt>ราคา</dt><dd>{c.price > 0 ? baht(c.price) : "ฟรี"}</dd>
+              <dt>Conference Code</dt><dd className={s.mono}>{c.conferenceCode || "—"}</dd>
+              <dt>จำนวนรับ</dt><dd>{c.maxStudents ?? "ไม่จำกัด"}</dd>
+              <dt>ปิดรับสมัคร</dt><dd>{dateTh(c.enrollDeadline)}</dd>
+              <dt>สิ้นสุดคอร์ส</dt><dd>{dateTh(c.endAt)}</dd>
+              <dt>เผยแพร่เมื่อ</dt><dd>{dateTh(c.publishedAt)}</dd>
+              <dt>อัปเดตล่าสุด</dt><dd>{dateTh(c.updatedAt, true)}</dd>
+            </dl>
+          </div>
+        </div>
+      </Card>
+
+      <Stats>
+        <StatCard icon={<VideoIcon size={22} />} label="บทเรียน" value={c.lessons.length} hint={`วิดีโอรวม ${duration(totalVideo)}`} />
+        <StatCard icon={<HelpCircle size={22} />} label="คำถามระหว่างวิดีโอ" value={inVideoQ} />
+        <StatCard icon={<ListChecks size={22} />} label="ข้อสอบท้ายคอร์ส" value={c.exam ? `${c.exam.questions.length} ข้อ` : "—"} hint={c.exam ? `ผ่าน ${c.exam.passPercent}%` : "ยังไม่ได้ตั้ง"} />
+        <StatCard icon={<FileText size={22} />} label="ผู้เรียน / จบแล้ว" value={`${num(c.enrollments)} / ${num(c.completions)}`} hint={`คะแนนรีวิว ${c.rating || "—"}`} />
+      </Stats>
+
+      <Tabs<Tab>
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "overview", label: "ภาพรวม" },
+          { id: "lessons", label: `บทเรียน (${c.lessons.length})` },
+          { id: "exam", label: "แบบทดสอบท้ายคอร์ส" },
+          { id: "learners", label: `ผู้เรียน (${learners.length})` },
+        ]}
+      />
+
+      {tab === "overview" && (
+        <Card title="รายละเอียดคอร์ส" actions={<Link className={s.link} href={`${A}/courses/${c.id}/edit`}>แก้ไข</Link>}>
+          <p style={{ whiteSpace: "pre-line", margin: 0 }}>{c.details || "—"}</p>
+          <div className={s.notice} style={{ marginTop: "1rem" }}>
+            เงื่อนไขจบคอร์ส: ดูวิดีโอครบทุกบท + ตอบคำถามระหว่างวิดีโอ + ผ่านคำถามท้ายบท (ถ้ามี) + สอบผ่านแบบทดสอบท้ายคอร์ส ≥ {c.exam?.passPercent ?? "—"}%
+            {c.hasCertificate && " → ออกใบรับรอง"} {c.creditType !== "none" && `และได้รับ ${c.credits} ${c.creditType}`}
+          </div>
+        </Card>
+      )}
+
+      {tab === "lessons" && (
+        <>
+          <div className={s.between} style={{ marginBottom: "0.8rem" }}>
+            <span className={s.muted}>ลำดับบทเรียน — ผู้เรียนต้องเรียนตามลำดับ</span>
+            <button className={s.primary} type="button" onClick={() => setAddLesson(true)}><Plus size={16} /> เพิ่มบทเรียน</button>
+          </div>
+          {c.lessons.length === 0 && <div className={`${s.empty} ${s.center}`} style={{ padding: "2rem" }}>ยังไม่มีบทเรียน — กด “เพิ่มบทเรียน” เพื่อเริ่ม</div>}
+          {c.lessons.map((l, i) => {
+            const v = videos.find((x) => x.id === l.videoId);
+            return (
+              <div key={l.id} className={s.lessonCard}>
+                <div className={s.lessonCardHead}>
+                  <span className={s.lessonIdx}>{i + 1}</span>
+                  <div style={{ flex: 1 }}>
+                    <Link className={s.link} href={`${A}/courses/${c.id}/lessons/${l.id}`}>{l.title}</Link>
+                    <div className={s.row} style={{ marginTop: 4 }}>
+                      <span className={s.tiny}>🎬 {v ? `${v.name} · ${duration(v.durationSec)}` : "ยังไม่ได้เลือกวิดีโอ"}</span>
+                      <Badge tone={l.videoQuestions.length ? "info" : "muted"}>คำถามระหว่างวิดีโอ {l.videoQuestions.length}</Badge>
+                      <Badge tone={l.quiz ? "brand" : "muted"}>{l.quiz ? `คำถามท้ายบท ${l.quiz.questions.length} ข้อ` : "ไม่มีคำถามท้ายบท"}</Badge>
+                      <Badge tone="muted">เอกสาร {l.documents.length}</Badge>
+                    </div>
+                  </div>
+                  <div className={s.actions}>
+                    <button className={s.iconBtn} type="button" onClick={() => moveLesson(i, -1)} disabled={i === 0} title="เลื่อนขึ้น"><ArrowUp size={16} /></button>
+                    <button className={s.iconBtn} type="button" onClick={() => moveLesson(i, 1)} disabled={i === c.lessons.length - 1} title="เลื่อนลง"><ArrowDown size={16} /></button>
+                    <Link className={`${s.ghost} ${s.small}`} href={`${A}/courses/${c.id}/lessons/${l.id}`}>แก้ไขบทเรียน</Link>
+                    <button className={`${s.iconBtn} ${s.dangerIcon}`} type="button" onClick={() => deleteLesson(l)} title="ลบ"><Trash2 size={16} /></button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      {tab === "exam" && (
+        <QuizEditor
+          title="แบบทดสอบท้ายคอร์ส (Final Exam)"
+          sub="วัดผลผู้เรียนหลังจบคอร์ส — ต้องผ่านจึงจะได้รับใบรับรองและหน่วยกิต"
+          quiz={c.exam}
+          onChange={(exam) => update({ exam })}
+          emptyAction="สร้างแบบทดสอบท้ายคอร์ส"
+        />
+      )}
+
+      {tab === "learners" && (
+        <div className={s.tableWrap}>
+          <table className={s.table}>
+            <thead><tr><th>เภสัชกร</th><th>เลข ภ.</th><th>ความคืบหน้า</th><th>ลงทะเบียน</th><th>สถานะ</th><th>ใบรับรอง</th></tr></thead>
+            <tbody>
+              {learners.length === 0 && <tr><td colSpan={6} className={s.empty}>ยังไม่มีผู้เรียน</td></tr>}
+              {learners.map((e) => {
+                const p = pharmacists.find((x) => x.id === e.pharmacistId);
+                return (
+                  <tr key={e.id}>
+                    <td><Link className={s.link} href={`${A}/pharmacists/${p?.id}`}>{p?.name}</Link></td>
+                    <td className={s.mono}>{p?.license}</td>
+                    <td style={{ minWidth: 160 }}><div className={s.row}><Progress value={e.progress} /><span className={s.tiny}>{e.progress}%</span></div></td>
+                    <td>{dateTh(e.enrolledAt)}</td>
+                    <td>{e.completed ? <Badge tone="success">จบแล้ว</Badge> : <Badge tone="warning">กำลังเรียน</Badge>}</td>
+                    <td className={s.mono}>{e.certificateCode ?? "—"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {addLesson && (
+        <AddLessonModal
+          onClose={() => setAddLesson(false)}
+          onSave={(l) => {
+            update({ lessons: [...c.lessons, l] });
+            setAddLesson(false);
+            toast("เพิ่มบทเรียนแล้ว");
+            router.push(`${A}/courses/${c.id}/lessons/${l.id}`);
+          }}
+        />
+      )}
+    </Page>
+  );
+}
+
+function AddLessonModal({ onClose, onSave }: { onClose: () => void; onSave: (l: Lesson) => void }) {
+  const [videos] = useStore("videos");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [videoId, setVideoId] = useState("");
+  const save = () => {
+    if (!title.trim()) return toast("กรุณากรอกชื่อบทเรียน", "warning");
+    onSave({ id: newId("lesson"), title, description, videoId: videoId || null, documents: [], videoQuestions: [], quiz: null });
+  };
+  return (
+    <Modal
+      title="เพิ่มบทเรียน"
+      onClose={onClose}
+      footer={
+        <>
+          <button className={s.ghost} type="button" onClick={onClose}>ยกเลิก</button>
+          <button className={s.primary} type="button" onClick={save}>เพิ่มและไปตั้งค่าคำถาม</button>
+        </>
+      }
+    >
+      <div className={s.stack}>
+        <Field label="ชื่อบทเรียน *"><input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <Field label="คำอธิบาย"><textarea value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
+        <Field label="วิดีโอจากคลัง" hint="(อัปโหลดใหม่ได้ที่เมนูคลังวิดีโอ)">
+          <select value={videoId} onChange={(e) => setVideoId(e.target.value)}>
+            <option value="">— เลือกภายหลัง —</option>
+            {videos.filter((v) => v.status === "READY").map((v) => <option key={v.id} value={v.id}>{v.name} ({duration(v.durationSec)})</option>)}
+          </select>
+        </Field>
+      </div>
+    </Modal>
+  );
+}

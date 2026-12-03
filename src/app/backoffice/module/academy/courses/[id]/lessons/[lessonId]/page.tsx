@@ -1,0 +1,249 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useParams } from "next/navigation";
+import { CheckCircle2, Circle, FileText, Pause, Play, Plus, Trash2, Upload } from "lucide-react";
+import type { Lesson, Question } from "@/lib/mock/types";
+import { Badge, Card, Field, Page, PageHeader, s } from "@/components/ui";
+import { QuestionList, QuestionModal, QuizEditor, blankQuestion } from "@/components/quiz";
+import { useStore, newId } from "@/lib/store";
+import { duration } from "@/lib/format";
+import { toast } from "@/lib/alert";
+
+const A = "/backoffice/module/academy";
+
+export default function LessonEditorPage() {
+  const { id, lessonId } = useParams<{ id: string; lessonId: string }>();
+  const [courses, setCourses] = useStore("courses");
+  const [videos] = useStore("videos");
+  const course = courses.find((c) => c.id === id);
+  const lesson = course?.lessons.find((l) => l.id === lessonId);
+
+  const [time, setTime] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [popup, setPopup] = useState<Question | null>(null);
+  const [adding, setAdding] = useState<Question | null>(null);
+  const shown = useRef<Set<string>>(new Set());
+  const trackRef = useRef<HTMLDivElement>(null);
+
+  const video = videos.find((v) => v.id === lesson?.videoId);
+  const total = video?.durationSec ?? 0;
+
+  // จำลองการเล่นวิดีโอ (เร็ว x20) เพื่อพรีวิวว่าคำถามเด้งขึ้นตอนไหน
+  useEffect(() => {
+    if (!playing || !lesson) return;
+    const t = setInterval(() => {
+      setTime((prev) => {
+        const next = Math.min(total, prev + 20);
+        const hit = lesson.videoQuestions.find((q) => (q.atSeconds ?? 0) > prev && (q.atSeconds ?? 0) <= next && !shown.current.has(q.id));
+        if (hit) {
+          shown.current.add(hit.id);
+          setPopup(hit);
+          setPlaying(false);
+          return hit.atSeconds ?? next;
+        }
+        if (next >= total) setPlaying(false);
+        return next;
+      });
+    }, 250);
+    return () => clearInterval(t);
+  }, [playing, lesson, total]);
+
+  if (!course || !lesson) return <Page><PageHeader title="ไม่พบบทเรียน" crumbs={[{ label: "คอร์สเรียน", href: `${A}/courses` }]} /></Page>;
+
+  const idx = course.lessons.findIndex((l) => l.id === lesson.id);
+  const update = (patch: Partial<Lesson>) =>
+    setCourses((list) =>
+      list.map((c) => (c.id === course.id ? { ...c, updatedAt: new Date().toISOString(), lessons: c.lessons.map((l) => (l.id === lesson.id ? { ...l, ...patch } : l)) } : c)),
+    );
+
+  const seek = (sec: number) => {
+    setTime(Math.max(0, Math.min(total, sec)));
+    setPopup(null);
+    shown.current = new Set(lesson.videoQuestions.filter((q) => (q.atSeconds ?? 0) < sec).map((q) => q.id));
+  };
+  const onTrackClick = (e: React.MouseEvent) => {
+    const r = trackRef.current!.getBoundingClientRect();
+    seek(Math.round(((e.clientX - r.left) / r.width) * total));
+  };
+  const pct = (sec: number) => (total ? (sec / total) * 100 : 0);
+
+  return (
+    <Page wide>
+      <PageHeader
+        title={`บทที่ ${idx + 1}: แก้ไขบทเรียน`}
+        subtitle="ตั้งค่าวิดีโอ คำถามระหว่างวิดีโอ เอกสาร และคำถามท้ายบท — บันทึกอัตโนมัติ"
+        crumbs={[
+          { label: "คอร์สเรียน", href: `${A}/courses` },
+          { label: course.title, href: `${A}/courses/${course.id}?tab=lessons` },
+          { label: `บทที่ ${idx + 1}` },
+        ]}
+      />
+
+      <div className={s.grid21}>
+        <div>
+          <Card title="วิดีโอและคำถามระหว่างวิดีโอ" sub="คลิกบนแถบเวลาเพื่อเลื่อน แล้วกด “เพิ่มคำถามที่เวลานี้” — กดเล่นเพื่อพรีวิวมุมมองผู้เรียน">
+            <div className={s.player}>
+              {video ? (
+                <div className={s.center}>
+                  <div style={{ fontSize: "2.2rem" }}>🎬</div>
+                  <div>{video.name}</div>
+                  <div className={s.tiny} style={{ color: "#a8a488" }}>Vimeo #{video.resourceId} (mock player)</div>
+                </div>
+              ) : (
+                <div>ยังไม่ได้เลือกวิดีโอ — เลือกจากคลังทางขวา</div>
+              )}
+              {popup && (
+                <div className={s.popQuestion}>
+                  <div className={s.row} style={{ marginBottom: 6 }}>
+                    <Badge tone="warning">คำถามระหว่างวิดีโอ · {duration(popup.atSeconds ?? 0)}</Badge>
+                    <span className={s.tiny}>วิดีโอหยุดจนกว่าผู้เรียนจะตอบ</span>
+                  </div>
+                  <div className={s.strong} style={{ marginBottom: 8 }}>{popup.text}</div>
+                  {popup.type === "FREE_TEXT" ? (
+                    <textarea className={s.input} placeholder="พิมพ์คำตอบ..." />
+                  ) : (
+                    popup.options.map((o) => (
+                      <div key={o.id} className={s.optionLine}>
+                        <Circle size={15} /> {o.text}
+                      </div>
+                    ))
+                  )}
+                  <div className={s.row} style={{ justifyContent: "flex-end", marginTop: 10 }}>
+                    <button className={s.primary} type="button" onClick={() => { setPopup(null); setPlaying(true); }}>ส่งคำตอบและเล่นต่อ</button>
+                  </div>
+                </div>
+              )}
+              {video && (
+                <div className={s.playerBar}>
+                  <button className={s.iconBtn} style={{ color: "white" }} type="button" onClick={() => { if (time >= total) seek(0); setPlaying((p) => !p); }}>
+                    {playing ? <Pause size={18} /> : <Play size={18} />}
+                  </button>
+                  <span>{duration(time)} / {duration(total)}</span>
+                  <span style={{ marginLeft: "auto", opacity: 0.7 }}>พรีวิวเร็ว ×20</span>
+                </div>
+              )}
+            </div>
+
+            {video && (
+              <>
+                <div className={s.timeline}>
+                  <div className={s.timelineTrack} ref={trackRef} onClick={onTrackClick}>
+                    <div className={s.timelineFill} style={{ width: `${pct(time)}%` }} />
+                  </div>
+                  <div className={s.playhead} style={{ left: `${pct(time)}%` }} />
+                  {lesson.videoQuestions.map((q, i) => (
+                    <button
+                      key={q.id}
+                      type="button"
+                      className={`${s.marker} ${popup?.id === q.id ? s.markerOn : ""}`}
+                      style={{ left: `${pct(q.atSeconds ?? 0)}%` }}
+                      onClick={() => seek(q.atSeconds ?? 0)}
+                      title={`${duration(q.atSeconds ?? 0)} — ${q.text}`}
+                    >
+                      <span className={s.markerDot}>{i + 1}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className={s.between}>
+                  <span className={s.muted}>ตำแหน่งปัจจุบัน: <b>{duration(time)}</b> · คำถาม {lesson.videoQuestions.length} ข้อ</span>
+                  <button className={s.primary} type="button" onClick={() => setAdding(blankQuestion("MULTIPLE_CHOICE", time))}>
+                    <Plus size={16} /> เพิ่มคำถามที่เวลา {duration(time)}
+                  </button>
+                </div>
+              </>
+            )}
+          </Card>
+
+          <Card title="รายการคำถามระหว่างวิดีโอ" sub="เรียงตามเวลา — คลิกเวลาเพื่อเลื่อนไปยังจุดนั้น">
+            <QuestionList
+              questions={lesson.videoQuestions}
+              onChange={(qs) => update({ videoQuestions: qs })}
+              withTime
+              maxSeconds={total}
+              onSeek={seek}
+              emptyText="ยังไม่มีคำถาม interactive"
+            />
+          </Card>
+
+          <QuizEditor
+            title="คำถามท้ายบท"
+            sub="ทำหลังดูวิดีโอจบ — ต้องผ่านจึงจะไปบทถัดไปได้"
+            quiz={lesson.quiz}
+            onChange={(quiz) => update({ quiz })}
+            showTimeLimit={false}
+            emptyAction="เพิ่มคำถามท้ายบท"
+          />
+        </div>
+
+        <div>
+          <Card title="ข้อมูลบทเรียน">
+            <div className={s.stack}>
+              <Field label="ชื่อบทเรียน"><input value={lesson.title} onChange={(e) => update({ title: e.target.value })} /></Field>
+              <Field label="คำอธิบาย"><textarea value={lesson.description} onChange={(e) => update({ description: e.target.value })} /></Field>
+              <Field label="วิดีโอจากคลัง">
+                <select value={lesson.videoId ?? ""} onChange={(e) => { update({ videoId: e.target.value || null }); seek(0); }}>
+                  <option value="">— ไม่มีวิดีโอ —</option>
+                  {videos.filter((v) => v.status === "READY").map((v) => <option key={v.id} value={v.id}>{v.name} ({duration(v.durationSec)})</option>)}
+                </select>
+              </Field>
+            </div>
+          </Card>
+
+          <Card
+            title="เอกสารประกอบ"
+            actions={
+              <button
+                className={`${s.ghost} ${s.small}`}
+                type="button"
+                onClick={() => {
+                  update({ documents: [...lesson.documents, { id: newId("doc"), name: `เอกสารประกอบ_${lesson.documents.length + 1}.pdf`, sizeKb: 1200 + lesson.documents.length * 340 }] });
+                  toast("อัปโหลดเอกสารแล้ว (mockup)");
+                }}
+              >
+                <Upload size={14} /> อัปโหลด
+              </button>
+            }
+          >
+            {lesson.documents.length === 0 && <p className={s.muted}>ยังไม่มีเอกสาร (PDF, PPT, DOC)</p>}
+            {lesson.documents.map((d) => (
+              <div key={d.id} className={s.listItem}>
+                <FileText size={18} color="#737300" />
+                <div style={{ flex: 1 }}>
+                  <div>{d.name}</div>
+                  <div className={s.tiny}>{(d.sizeKb / 1024).toFixed(1)} MB</div>
+                </div>
+                <button className={`${s.iconBtn} ${s.dangerIcon}`} type="button" onClick={() => update({ documents: lesson.documents.filter((x) => x.id !== d.id) })}>
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            ))}
+          </Card>
+
+          <Card title="สรุปบทเรียน">
+            <div className={s.stack}>
+              <div className={s.between}><span>วิดีโอ</span>{video ? <Badge tone="success"><CheckCircle2 size={12} /> {duration(total)}</Badge> : <Badge tone="warning">ยังไม่เลือก</Badge>}</div>
+              <div className={s.between}><span>คำถามระหว่างวิดีโอ</span><b>{lesson.videoQuestions.length}</b></div>
+              <div className={s.between}><span>คำถามท้ายบท</span><b>{lesson.quiz ? `${lesson.quiz.questions.length} ข้อ` : "—"}</b></div>
+              <div className={s.between}><span>เอกสาร</span><b>{lesson.documents.length}</b></div>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {adding && (
+        <QuestionModal
+          initial={adding}
+          withTime
+          maxSeconds={total}
+          onClose={() => setAdding(null)}
+          onSave={(q) => {
+            update({ videoQuestions: [...lesson.videoQuestions, q] });
+            setAdding(null);
+            toast("เพิ่มคำถามแล้ว");
+          }}
+        />
+      )}
+    </Page>
+  );
+}
