@@ -17,8 +17,12 @@ export function coursePublishChecks(c: Course, videos: Video[], cpe?: CpeSetting
   const checks: ReadinessCheck[] = [
     { label: "มีบทเรียนอย่างน้อย 1 บท", ok: c.lessons.length > 0 },
     {
-      label: "ทุกบทเรียนมีเนื้อหาพร้อม (บทวิดีโอ: วิดีโอพร้อมใช้งาน / บทความ: มีเนื้อหา)",
-      ok: c.lessons.length > 0 && c.lessons.every((l) => (l.type === "article" ? (l.articleId ? true : lessonHasContent(l.content)) : ready(l.videoId))),
+      label: "ทุกบทเรียนมีเนื้อหาพร้อม (วิดีโอพร้อมใช้งาน / บทความมีเนื้อหา / ลิงก์มี URL)",
+      ok:
+        c.lessons.length > 0 &&
+        c.lessons.every((l) =>
+          l.type === "article" ? (l.articleId ? true : lessonHasContent(l.content)) : l.type === "link" ? Boolean(l.url?.trim()) : ready(l.videoId),
+        ),
     },
   ];
   if (c.creditType === "CPE") {
@@ -170,3 +174,20 @@ export function videoRules(l: { minWatchPercent?: number; preventSkip?: boolean;
 }
 
 export const isSequential = (c: { sequential?: boolean }) => c.sequential ?? true;
+
+export const LINK_KIND_LABEL = {
+  zoom: "Zoom / คลาสสด",
+  youtube: "YouTube / คลิปภายนอก",
+  drive: "Google Drive / เอกสาร",
+  form: "แบบฟอร์ม / แบบประเมิน",
+  other: "เว็บไซต์อื่น",
+} as const;
+
+export function detectLinkKind(url: string): "zoom" | "youtube" | "drive" | "form" | "other" {
+  const u = url.toLowerCase();
+  if (u.includes("zoom.us") || u.includes("teams.microsoft") || u.includes("meet.google")) return "zoom";
+  if (u.includes("youtube.com") || u.includes("youtu.be") || u.includes("vimeo.com")) return "youtube";
+  if (u.includes("forms.gle") || u.includes("docs.google.com/forms")) return "form";
+  if (u.includes("drive.google") || u.includes("docs.google")) return "drive";
+  return "other";
+}

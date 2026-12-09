@@ -65,7 +65,14 @@ export interface QuizSettings {
   maxAttempts: number | null; // null = ไม่จำกัด
   timeLimitMinutes: number | null;
   questions: Question[];
+  /** ทำหลายครั้งแล้วนับคะแนนครั้งไหน (ไม่ระบุ = ครั้งที่ดีที่สุด) */
+  gradingMethod?: GradingMethod;
+  /** สลับลำดับข้อ / สลับตัวเลือก ให้แต่ละคนเห็นไม่เหมือนกัน (ไม่ระบุ = ปิด) */
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
 }
+
+export type GradingMethod = "highest" | "last" | "average" | "first";
 
 export interface LessonDocument {
   id: string;
@@ -73,7 +80,8 @@ export interface LessonDocument {
   sizeKb: number;
 }
 
-export type LessonType = "video" | "article";
+export type LessonType = "video" | "article" | "link";
+export type LinkKind = "zoom" | "youtube" | "drive" | "form" | "other";
 
 export interface Lesson {
   id: string;
@@ -87,6 +95,14 @@ export interface Lesson {
   /** เนื้อหาที่เขียนเองในบทเรียน (HTML) — ใช้เมื่อ type = "article" และไม่ได้ดึงจากบทความ */
   content?: string;
   readMinutes?: number;
+  /** บทเรียนแบบลิงก์ (type = "link") */
+  url?: string;
+  linkKind?: LinkKind;
+  /** คลาสสด / นัดหมาย (เช่น Zoom) — วันเวลาเริ่มและสิ้นสุด */
+  liveStartAt?: string | null;
+  liveEndAt?: string | null;
+  /** นับว่าจบบทเมื่อ: กดเปิดลิงก์ / เจ้าหน้าที่ยืนยันการเข้าร่วม */
+  linkCompletion?: "click" | "manual";
   /** กติกาวิดีโอ (บทวิดีโอ) — ไม่ระบุ = ใช้ค่าเริ่มต้น (ดูครบ 100%, ห้ามกรอข้าม, ดูต่อจากจุดเดิม) */
   minWatchPercent?: number;
   preventSkip?: boolean;
@@ -297,4 +313,16 @@ export interface Coupon {
   courseIds: string[];
   categoryIds: string[];
   used: number;
+}
+
+/** ประกาศในคอร์ส — แจ้งผู้เรียนเฉพาะคอร์สนั้น */
+export interface Announcement {
+  id: string;
+  courseId: string;
+  title: string;
+  body: string;
+  pinned: boolean;
+  emailed: boolean;
+  author: string;
+  createdAt: string;
 }

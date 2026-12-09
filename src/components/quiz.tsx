@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import { CheckCircle2, Circle, FileUp, Pencil, Plus, Trash2 } from "lucide-react";
-import type { Question, QuestionType, QuizSettings } from "@/lib/mock/types";
+import type { GradingMethod, Question, QuestionType, QuizSettings } from "@/lib/mock/types";
+
+const GRADING_LABEL: Record<GradingMethod, string> = {
+  highest: "ครั้งที่ได้คะแนนสูงสุด",
+  last: "ครั้งล่าสุด",
+  first: "ครั้งแรก",
+  average: "คะแนนเฉลี่ยทุกครั้ง",
+};
 import { Badge, Card, Field, Modal, Segment, s } from "./ui";
 import { QTYPE_LABEL, duration, parseDuration } from "@/lib/format";
 import { newId } from "@/lib/store";
@@ -373,11 +380,30 @@ export function QuizEditor({
               </select>
             </Field>
           )}
+          {quiz.maxAttempts !== 1 && (
+            <Field label="ทำหลายครั้ง นับคะแนนครั้งไหน">
+              <select value={quiz.gradingMethod ?? "highest"} onChange={(e) => onChange({ ...quiz, gradingMethod: e.target.value as GradingMethod })}>
+                {(Object.keys(GRADING_LABEL) as GradingMethod[]).map((k) => <option key={k} value={k}>{GRADING_LABEL[k]}</option>)}
+              </select>
+            </Field>
+          )}
+        </div>
+        <div className={s.row} style={{ marginTop: "0.8rem", gap: "1.25rem" }}>
+          <label className={s.check}>
+            <input type="checkbox" checked={quiz.shuffleQuestions ?? false} onChange={(e) => onChange({ ...quiz, shuffleQuestions: e.target.checked })} />
+            สลับลำดับข้อ (แต่ละคนเห็นข้อเรียงไม่เหมือนกัน)
+          </label>
+          <label className={s.check}>
+            <input type="checkbox" checked={quiz.shuffleOptions ?? false} onChange={(e) => onChange({ ...quiz, shuffleOptions: e.target.checked })} />
+            สลับตัวเลือก ก ข ค ง
+          </label>
         </div>
         <div className={s.row} style={{ marginTop: "0.8rem" }}>
           <Badge tone="brand">{quiz.questions.length} ข้อ</Badge>
           <Badge tone="info">คะแนนเต็ม {total}</Badge>
           <Badge tone="success">ผ่านเมื่อได้ ≥ {Math.ceil((total * quiz.passPercent) / 100)} คะแนน</Badge>
+          {quiz.maxAttempts !== 1 && <Badge tone="muted">นับ{GRADING_LABEL[quiz.gradingMethod ?? "highest"]}</Badge>}
+          {(quiz.shuffleQuestions || quiz.shuffleOptions) && <Badge tone="muted">สลับ{quiz.shuffleQuestions ? "ข้อ" : ""}{quiz.shuffleQuestions && quiz.shuffleOptions ? " + " : ""}{quiz.shuffleOptions ? "ตัวเลือก" : ""}</Badge>}
           {free > 0 && <Badge tone="warning">มีข้อเขียน {free} ข้อ → ต้องตรวจโดยเจ้าหน้าที่</Badge>}
         </div>
       </Card>

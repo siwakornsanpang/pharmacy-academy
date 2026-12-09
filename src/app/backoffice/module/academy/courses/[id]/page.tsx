@@ -10,14 +10,15 @@ import { QuizEditor } from "@/components/quiz";
 import { LearnersPanel } from "@/components/learners-panel";
 import { codesText } from "@/components/activity-codes";
 import { NewBatchModal } from "@/components/new-batch";
+import { AnnouncementsPanel } from "@/components/announcements";
 import { useStore, newId } from "@/lib/store";
 import { baht, dateTh, duration, num, STATUS_LABEL, STATUS_TONE } from "@/lib/format";
 import { confirmDialog, infoList, toast } from "@/lib/alert";
-import { coursePublishBlockers, coursePublishChecks, isSequential, nextYearCodeMissing, videoRules } from "@/lib/rules";
+import { LINK_KIND_LABEL, coursePublishBlockers, coursePublishChecks, detectLinkKind, isSequential, nextYearCodeMissing, videoRules } from "@/lib/rules";
 import { CheckCircle2, XCircle } from "lucide-react";
 
 const A = "/backoffice/module/academy";
-type Tab = "overview" | "lessons" | "exam" | "learners";
+type Tab = "overview" | "lessons" | "exam" | "learners" | "announcements";
 
 export default function CourseDetailPage() {
   return (
@@ -37,6 +38,7 @@ function CourseDetail() {
   const [enrollments] = useStore("enrollments");
   const [pharmacists] = useStore("pharmacists");
   const [cpeSettings] = useStore("cpeSettings");
+  const [announcements] = useStore("announcements");
   const [tab, setTab] = useState<Tab>((search.get("tab") as Tab) || "overview");
   const [addLesson, setAddLesson] = useState(false);
   const [newBatch, setNewBatch] = useState(false);
@@ -182,6 +184,7 @@ function CourseDetail() {
           { id: "lessons", label: `บทเรียน (${c.lessons.length})` },
           { id: "exam", label: "แบบทดสอบท้ายคอร์ส" },
           { id: "learners", label: `ผู้เรียน (${learners.length})` },
+          { id: "announcements", label: `ประกาศ (${announcements.filter((a) => a.courseId === c.id).length})` },
         ]}
       />
 
@@ -231,7 +234,12 @@ function CourseDetail() {
                   <div style={{ flex: 1 }}>
                     <Link className={s.link} href={`${A}/courses/${c.id}/lessons/${l.id}`}>{l.title}</Link>
                     <div className={s.row} style={{ marginTop: 4 }}>
-                      {l.type === "article" ? (
+                      {l.type === "link" ? (
+                        <>
+                          <Badge tone="info">ลิงก์</Badge>
+                          <span className={s.tiny}>🔗 {LINK_KIND_LABEL[l.linkKind ?? "other"]}{l.liveStartAt ? ` · ${dateTh(l.liveStartAt, true)}` : ""}</span>
+                        </>
+                      ) : l.type === "article" ? (
                         <>
                           <Badge tone="info">บทความ</Badge>
                           <span className={s.tiny}>📄 {l.articleId ? "ดึงจากบทความ · " : "เขียนในบทเรียน · "}อ่านประมาณ {l.readMinutes ?? 5} นาที</span>
@@ -245,7 +253,7 @@ function CourseDetail() {
                       )}
                       <Badge tone={l.quiz ? "brand" : "muted"}>{l.quiz ? `คำถามท้ายบท ${l.quiz.questions.length} ข้อ` : "ไม่มีคำถามท้ายบท"}</Badge>
                       <Badge tone="muted">เอกสาร {l.documents.length}</Badge>
-                      {l.type !== "article" && (
+                      {(l.type ?? "video") === "video" && (
                         <Badge tone="muted">
                           จบเมื่อดู {videoRules(l).minWatchPercent}%{videoRules(l).preventSkip ? " · ห้ามกรอ" : ""}
                         </Badge>
@@ -280,6 +288,7 @@ function CourseDetail() {
       )}
 
       {tab === "learners" && <LearnersPanel course={c} />}
+      {tab === "announcements" && <AnnouncementsPanel course={c} />}
 
       {newBatch && <NewBatchModal course={c} onClose={() => setNewBatch(false)} />}
 
@@ -307,11 +316,31 @@ function AddLessonModal({ onClose, onSave }: { onClose: () => void; onSave: (l: 
   const [articles] = useStore("articles");
   const [articleSource, setArticleSource] = useState<"existing" | "new">("existing");
   const [articleId, setArticleId] = useState("");
+  const [url, setUrl] = useState("");
+  const [liveStartAt, setLiveStartAt] = useState("");
   const picked = articles.find((a) => a.id === articleId);
   const save = () => {
     if (type === "article" && articleSource === "existing" && !picked) return toast("กรุณาเลือกบทความ", "warning");
     const finalTitle = title.trim() || (type === "article" && picked ? picked.title : "");
     if (!finalTitle) return toast("กรุณากรอกชื่อบทเรียน", "warning");
+    if (type === "link") {
+      if (!url.trim()) return toast("กรุณาใส่ลิงก์", "warning");
+      return onSave({
+        id: newId("lesson"),
+        type,
+        title: finalTitle,
+        description,
+        videoId: null,
+        url: url.trim(),
+        linkKind: detectLinkKind(url),
+        liveStartAt: liveStartAt ? new Date(liveStartAt).toISOString() : null,
+        liveEndAt: null,
+        linkCompletion: liveStartAt ? "manual" : "click",
+        documents: [],
+        videoQuestions: [],
+        quiz: null,
+      });
+    }
     onSave(
       type === "article"
         ? {
@@ -337,7 +366,7 @@ function AddLessonModal({ onClose, onSave }: { onClose: () => void; onSave: (l: 
       footer={
         <>
           <button className={s.ghost} type="button" onClick={onClose}>ยกเลิก</button>
-          <button className={s.primary} type="button" onClick={save}>{type === "article" ? (articleSource === "existing" ? "เพิ่มบทเรียน" : "เพิ่มและไปเขียนเนื้อหา") : "เพิ่มและไปตั้งค่าคำถาม"}</button>
+          <button className={s.primary} type="button" onClick={save}>{type === "article" ? (articleSource === "existing" ? "เพิ่มบทเรียน" : "เพิ่มและไปเขียนเนื้อหา") : type === "link" ? "เพิ่มบทเรียน" : "เพิ่มและไปตั้งค่าคำถาม"}</button>
         </>
       }
     >
@@ -349,11 +378,16 @@ function AddLessonModal({ onClose, onSave }: { onClose: () => void; onSave: (l: 
             options={[
               { id: "video", label: "🎬 วิดีโอ" },
               { id: "article", label: "📄 บทความ" },
+              { id: "link", label: "🔗 ลิงก์" },
             ]}
           />
         </Field>
         <p className={s.tiny} style={{ margin: 0 }}>
-          {type === "video" ? "ดูวิดีโอ + คำถามระหว่างดู + คำถามท้ายบท" : "อ่านเนื้อหาบนหน้าเว็บ + คำถามท้ายบท (ไม่มีวิดีโอ)"}
+          {type === "video"
+            ? "ดูวิดีโอ + คำถามระหว่างดู + คำถามท้ายบท"
+            : type === "article"
+              ? "อ่านเนื้อหาบนหน้าเว็บ + คำถามท้ายบท (ไม่มีวิดีโอ)"
+              : "กดแล้วไปเว็บอื่น เช่น Zoom คลาสสด, YouTube, Google Drive, แบบประเมิน"}
         </p>
         {type === "article" && (
           <>
@@ -383,6 +417,17 @@ function AddLessonModal({ onClose, onSave }: { onClose: () => void; onSave: (l: 
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={picked?.title ?? ""} />
         </Field>
         <Field label="คำอธิบาย"><textarea value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
+        {type === "link" && (
+          <>
+            <Field label="ลิงก์ (URL) *">
+              <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://zoom.us/j/... หรือ https://youtube.com/..." />
+            </Field>
+            {url && <p className={s.tiny} style={{ margin: 0 }}>ประเภทที่ตรวจพบ: {LINK_KIND_LABEL[detectLinkKind(url)]}</p>}
+            <Field label="วันเวลาคลาสสด" hint="(ถ้าเป็นนัดหมาย เช่น Zoom — เว้นว่างได้)">
+              <input type="datetime-local" value={liveStartAt} onChange={(e) => setLiveStartAt(e.target.value)} />
+            </Field>
+          </>
+        )}
         {type === "video" && (
           <Field label="วิดีโอจากคลัง" hint="(อัปโหลดใหม่ได้ที่เมนูคลังวิดีโอ)">
             <select value={videoId} onChange={(e) => setVideoId(e.target.value)}>

@@ -6,7 +6,8 @@ import { CheckCircle2, Circle, Eye, FileText, Pause, Play, Plus, Trash2, Upload 
 import type { Lesson, Question } from "@/lib/mock/types";
 import { Badge, Card, Field, Modal, Page, PageHeader, s } from "@/components/ui";
 import { RichTextEditor } from "@/components/rich-text";
-import { lessonHasContent, videoRules } from "@/lib/rules";
+import { LINK_KIND_LABEL, detectLinkKind, lessonHasContent, videoRules } from "@/lib/rules";
+import { dateTh } from "@/lib/format";
 import { QuestionList, QuestionModal, QuizEditor, blankQuestion } from "@/components/quiz";
 import { useStore, newId } from "@/lib/store";
 import { duration } from "@/lib/format";
@@ -60,6 +61,10 @@ export default function LessonEditorPage() {
     setCourses((list) =>
       list.map((c) => (c.id === course.id ? { ...c, updatedAt: new Date().toISOString(), lessons: c.lessons.map((l) => (l.id === lesson.id ? { ...l, ...patch } : l)) } : c)),
     );
+
+  if (lesson.type === "link") {
+    return <LinkLessonEditor courseId={course.id} courseTitle={course.title} lesson={lesson} idx={idx} update={update} />;
+  }
 
   if (lesson.type === "article") {
     return <ArticleLessonEditor courseId={course.id} courseTitle={course.title} lesson={lesson} idx={idx} update={update} />;
@@ -472,5 +477,110 @@ function PickArticleModal({ current, onClose, onPick }: { current: string | null
         </div>
       </div>
     </Modal>
+  );
+}
+
+// ---------------------------------------------------------------
+// บทเรียนแบบลิงก์ — Zoom คลาสสด, YouTube, Google Drive, แบบประเมิน ฯลฯ
+// ---------------------------------------------------------------
+function toLocalDT(iso?: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function LinkLessonEditor({
+  courseId,
+  courseTitle,
+  lesson,
+  idx,
+  update,
+}: {
+  courseId: string;
+  courseTitle: string;
+  lesson: Lesson;
+  idx: number;
+  update: (patch: Partial<Lesson>) => void;
+}) {
+  const kind = lesson.linkKind ?? "other";
+  const isLive = Boolean(lesson.liveStartAt);
+  return (
+    <Page wide>
+      <PageHeader
+        title={`บทที่ ${idx + 1}: แก้ไขบทเรียน (ลิงก์)`}
+        subtitle="ผู้เรียนกดแล้วไปยังเว็บไซต์ภายนอก — บันทึกอัตโนมัติ"
+        crumbs={[
+          { label: "คอร์สเรียน", href: `${A}/courses` },
+          { label: courseTitle, href: `${A}/courses/${courseId}?tab=lessons` },
+          { label: `บทที่ ${idx + 1}` },
+        ]}
+      />
+      <div className={s.grid21}>
+        <div>
+          <Card title="ลิงก์">
+            <div className={s.stack}>
+              <Field label="URL">
+                <input value={lesson.url ?? ""} onChange={(e) => update({ url: e.target.value, linkKind: detectLinkKind(e.target.value) })} placeholder="https://..." />
+              </Field>
+              <Field label="ประเภท">
+                <select value={kind} onChange={(e) => update({ linkKind: e.target.value as Lesson["linkKind"] })}>
+                  {Object.entries(LINK_KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </Field>
+              <div className={s.grid2}>
+                <Field label="เริ่มคลาสสด" hint="(เว้นว่างถ้าไม่ใช่นัดหมาย)">
+                  <input type="datetime-local" value={toLocalDT(lesson.liveStartAt)} onChange={(e) => update({ liveStartAt: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+                </Field>
+                <Field label="สิ้นสุด">
+                  <input type="datetime-local" value={toLocalDT(lesson.liveEndAt)} disabled={!isLive} onChange={(e) => update({ liveEndAt: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+                </Field>
+              </div>
+              <Field label="นับว่าจบบทนี้เมื่อ">
+                <select value={lesson.linkCompletion ?? "click"} onChange={(e) => update({ linkCompletion: e.target.value as "click" | "manual" })}>
+                  <option value="click">ผู้เรียนกดเปิดลิงก์</option>
+                  <option value="manual">เจ้าหน้าที่ยืนยันการเข้าร่วม (เช่น เช็คชื่อคลาสสด)</option>
+                </select>
+              </Field>
+            </div>
+          </Card>
+
+          <Card title="ตัวอย่างที่ผู้เรียนเห็น">
+            <div className={s.questionCard}>
+              <div className={s.row}>
+                <Badge tone="info">🔗 {LINK_KIND_LABEL[kind]}</Badge>
+                {isLive && <Badge tone="warning">คลาสสด {dateTh(lesson.liveStartAt, true)}{lesson.liveEndAt ? ` – ${new Date(lesson.liveEndAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}` : ""}</Badge>}
+              </div>
+              <div className={s.strong} style={{ margin: "8px 0 4px" }}>{lesson.title}</div>
+              {lesson.description && <p className={s.muted} style={{ marginTop: 0 }}>{lesson.description}</p>}
+              <a className={s.primary} href={lesson.url || "#"} target="_blank" rel="noreferrer" onClick={(e) => { if (!lesson.url) e.preventDefault(); }}>
+                {kind === "zoom" ? "เข้าร่วมคลาสสด" : "เปิดลิงก์"}
+              </a>
+              <p className={s.tiny} style={{ marginBottom: 0 }}>
+                {lesson.linkCompletion === "manual" ? "บทนี้จะนับว่าจบเมื่อเจ้าหน้าที่ยืนยันการเข้าร่วม" : "บทนี้จะนับว่าจบเมื่อผู้เรียนกดเปิดลิงก์"}
+              </p>
+            </div>
+          </Card>
+
+          <QuizEditor
+            title="คำถามท้ายบท (ถ้ามี)"
+            sub="เช่น แบบทดสอบหลังเข้าร่วมคลาสสด"
+            quiz={lesson.quiz}
+            onChange={(quiz) => update({ quiz })}
+            showTimeLimit={false}
+            emptyAction="เพิ่มคำถามท้ายบท"
+          />
+        </div>
+        <div>
+          <Card title="ข้อมูลบทเรียน">
+            <div className={s.stack}>
+              <Field label="ประเภท"><div><Badge tone="info">🔗 ลิงก์</Badge></div></Field>
+              <Field label="ชื่อบทเรียน"><input value={lesson.title} onChange={(e) => update({ title: e.target.value })} /></Field>
+              <Field label="คำอธิบาย"><textarea value={lesson.description} onChange={(e) => update({ description: e.target.value })} /></Field>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </Page>
   );
 }

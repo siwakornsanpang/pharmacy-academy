@@ -1,4 +1,5 @@
 import type {
+  Announcement,
   Article,
   Category,
   Coupon,
@@ -667,3 +668,27 @@ export const cpeSettings: CpeSettings = {
   reportWithinDays: 30,
   requireActivityCode: true,
 };
+
+// ---------- Course announcements ----------
+export const announcements: Announcement[] = [
+  {
+    id: "an-1",
+    courseId: "course-1",
+    title: "อัปเดตเอกสารประกอบการเรียน",
+    body: "เอกสารสไลด์บทที่ 1 ปรับปรุงตามแนวทางเวชปฏิบัติฉบับล่าสุดแล้ว ดาวน์โหลดได้ที่บทเรียนบทที่ 1",
+    pinned: true,
+    emailed: true,
+    author: "admin",
+    createdAt: daysAgo(3),
+  },
+  {
+    id: "an-2",
+    courseId: "course-1",
+    title: "ข้อสอบท้ายคอร์สทำซ้ำได้",
+    body: "ถ้าทำแบบทดสอบท้ายคอร์สไม่ผ่าน สามารถทำซ้ำได้อีก 1 ครั้ง ระบบนับคะแนนครั้งที่ดีที่สุด",
+    pinned: false,
+    emailed: false,
+    author: "admin",
+    createdAt: daysAgo(12),
+  },
+];
