@@ -251,6 +251,9 @@ export function CourseForm({ initial, isNew }: { initial: Course; isNew: boolean
               </Field>
             </div>
             <label className={s.check}>
+              <input type="checkbox" checked={c.sequential ?? true} onChange={(e) => set("sequential", e.target.checked)} /> เรียนตามลำดับ (ต้องจบบทก่อนหน้าจึงเปิดบทถัดไป และจบทุกบทจึงทำข้อสอบได้)
+            </label>
+            <label className={s.check}>
               <input type="checkbox" checked={c.hasCertificate} onChange={(e) => set("hasCertificate", e.target.checked)} /> ออกใบรับรองเมื่อเรียนจบและสอบผ่าน
             </label>
             {isNew ? (

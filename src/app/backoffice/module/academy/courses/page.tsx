@@ -87,7 +87,7 @@ export default function CoursesPage() {
                     <Cover color={c.cover} label={c.title} />
                     <div>
                       <Link className={s.link} href={`${A}/courses/${c.id}`}>{c.title}</Link>
-                      <div className={s.tiny}>{c.instructor}</div>
+                      <div className={s.tiny}>{c.batch ? `รุ่นที่ ${c.batch} · ` : ""}{c.instructor}</div>
                     </div>
                   </div>
                 </td>

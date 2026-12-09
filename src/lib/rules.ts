@@ -157,3 +157,16 @@ export function lessonHasContent(html?: string) {
   const text = (html ?? "").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
   return text.length > 0;
 }
+
+// ---------------------------------------------------------------
+// กติกาวิดีโอ / เรียนตามลำดับ — ค่าเริ่มต้นตามแบบที่ระบบเดิม (Moodle + Video Time) ใช้
+// ---------------------------------------------------------------
+export function videoRules(l: { minWatchPercent?: number; preventSkip?: boolean; resumePlayback?: boolean }) {
+  return {
+    minWatchPercent: l.minWatchPercent ?? 100,
+    preventSkip: l.preventSkip ?? true,
+    resumePlayback: l.resumePlayback ?? true,
+  };
+}
+
+export const isSequential = (c: { sequential?: boolean }) => c.sequential ?? true;

@@ -87,6 +87,10 @@ export interface Lesson {
   /** เนื้อหาที่เขียนเองในบทเรียน (HTML) — ใช้เมื่อ type = "article" และไม่ได้ดึงจากบทความ */
   content?: string;
   readMinutes?: number;
+  /** กติกาวิดีโอ (บทวิดีโอ) — ไม่ระบุ = ใช้ค่าเริ่มต้น (ดูครบ 100%, ห้ามกรอข้าม, ดูต่อจากจุดเดิม) */
+  minWatchPercent?: number;
+  preventSkip?: boolean;
+  resumePlayback?: boolean;
   documents: LessonDocument[];
   videoQuestions: Question[];
   quiz: QuizSettings | null;
@@ -95,6 +99,11 @@ export interface Lesson {
 export interface Course {
   id: string;
   title: string;
+  /** เรียนตามลำดับ: ต้องจบบทก่อนหน้าจึงเปิดบทถัดไป และต้องจบทุกบทจึงทำข้อสอบท้ายคอร์สได้ (ไม่ระบุ = เปิด) */
+  sequential?: boolean;
+  /** กลุ่มคอร์สเดียวกันที่เปิดหลายรุ่น และเลขรุ่น */
+  seriesId?: string;
+  batch?: number;
   summary: string;
   details: string;
   categoryId: string;

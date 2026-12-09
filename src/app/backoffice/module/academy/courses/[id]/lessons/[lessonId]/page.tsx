@@ -6,7 +6,7 @@ import { CheckCircle2, Circle, Eye, FileText, Pause, Play, Plus, Trash2, Upload 
 import type { Lesson, Question } from "@/lib/mock/types";
 import { Badge, Card, Field, Modal, Page, PageHeader, s } from "@/components/ui";
 import { RichTextEditor } from "@/components/rich-text";
-import { lessonHasContent } from "@/lib/rules";
+import { lessonHasContent, videoRules } from "@/lib/rules";
 import { QuestionList, QuestionModal, QuizEditor, blankQuestion } from "@/components/quiz";
 import { useStore, newId } from "@/lib/store";
 import { duration } from "@/lib/format";
@@ -31,6 +31,7 @@ export default function LessonEditorPage() {
 
   const video = videos.find((v) => v.id === lesson?.videoId);
   const total = video?.durationSec ?? 0;
+  const vr = videoRules(lesson ?? {});
 
   // จำลองการเล่นวิดีโอ (เร็ว x20) เพื่อพรีวิวว่าคำถามเด้งขึ้นตอนไหน
   useEffect(() => {
@@ -127,7 +128,9 @@ export default function LessonEditorPage() {
                     {playing ? <Pause size={18} /> : <Play size={18} />}
                   </button>
                   <span>{duration(time)} / {duration(total)}</span>
-                  <span style={{ marginLeft: "auto", opacity: 0.7 }}>พรีวิวเร็ว ×20</span>
+                  <span style={{ marginLeft: "auto", opacity: 0.85 }}>
+                    {vr.preventSkip ? "🔒 ห้ามกรอ · " : ""}จบเมื่อดู {vr.minWatchPercent}% · พรีวิวเร็ว ×20
+                  </span>
                 </div>
               )}
             </div>
@@ -184,6 +187,24 @@ export default function LessonEditorPage() {
         </div>
 
         <div>
+          <Card title="กติกาการดูวิดีโอ" sub="ใช้ตัดสินว่าผู้เรียนดูบทนี้จบหรือยัง">
+            <div className={s.stack}>
+              <Field label="นับว่าดูจบเมื่อดูถึง">
+                <select value={vr.minWatchPercent} onChange={(e) => update({ minWatchPercent: Number(e.target.value) })}>
+                  {[100, 95, 90, 80, 70, 50].map((n) => <option key={n} value={n}>{n}% ของความยาววิดีโอ</option>)}
+                </select>
+              </Field>
+              <label className={s.check}>
+                <input type="checkbox" checked={vr.preventSkip} onChange={(e) => update({ preventSkip: e.target.checked })} />
+                ห้ามกรอข้าม (เลื่อนไปข้างหน้าเกินจุดที่ดูแล้วไม่ได้)
+              </label>
+              <label className={s.check}>
+                <input type="checkbox" checked={vr.resumePlayback} onChange={(e) => update({ resumePlayback: e.target.checked })} />
+                ดูต่อจากจุดเดิมเมื่อกลับมาเรียน
+              </label>
+              <p className={s.tiny} style={{ margin: 0 }}>ค่าเริ่มต้น: ดูครบ 100% + ห้ามกรอ + ดูต่อจากจุดเดิม (แบบเดียวกับระบบเดิม)</p>
+            </div>
+          </Card>
           <Card title="ข้อมูลบทเรียน">
             <div className={s.stack}>
               <Field label="ชื่อบทเรียน"><input value={lesson.title} onChange={(e) => update({ title: e.target.value })} /></Field>

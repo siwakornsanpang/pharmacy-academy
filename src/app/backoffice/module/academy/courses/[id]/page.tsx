@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUp, Archive, FileText, HelpCircle, ListChecks, Pencil, Plus, Send, Trash2, Undo2, Video as VideoIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, Archive, Copy, FileText, HelpCircle, ListChecks, Pencil, Plus, Send, Trash2, Undo2, Video as VideoIcon } from "lucide-react";
 import type { Course, Lesson, LessonType } from "@/lib/mock/types";
 import { Badge, Card, Cover, Field, Modal, Page, PageHeader, Segment, StatCard, Stats, Tabs, s } from "@/components/ui";
 import { QuizEditor } from "@/components/quiz";
 import { LearnersPanel } from "@/components/learners-panel";
 import { codesText } from "@/components/activity-codes";
+import { NewBatchModal } from "@/components/new-batch";
 import { useStore, newId } from "@/lib/store";
 import { baht, dateTh, duration, num, STATUS_LABEL, STATUS_TONE } from "@/lib/format";
 import { confirmDialog, infoList, toast } from "@/lib/alert";
-import { coursePublishBlockers, coursePublishChecks, nextYearCodeMissing } from "@/lib/rules";
+import { coursePublishBlockers, coursePublishChecks, isSequential, nextYearCodeMissing, videoRules } from "@/lib/rules";
 import { CheckCircle2, XCircle } from "lucide-react";
 
 const A = "/backoffice/module/academy";
@@ -38,6 +39,7 @@ function CourseDetail() {
   const [cpeSettings] = useStore("cpeSettings");
   const [tab, setTab] = useState<Tab>((search.get("tab") as Tab) || "overview");
   const [addLesson, setAddLesson] = useState(false);
+  const [newBatch, setNewBatch] = useState(false);
 
   const c = courses.find((x) => x.id === id);
   if (!c) return <Page><PageHeader title="ไม่พบคอร์ส" crumbs={[{ label: "คอร์สเรียน", href: `${A}/courses` }]} /></Page>;
@@ -56,6 +58,7 @@ function CourseDetail() {
     return true;
   };
   const checks = coursePublishChecks(c, videos, cpeSettings);
+  const batches = courses.filter((x) => (x.seriesId ?? x.id) === (c.seriesId ?? c.id)).sort((x, y) => (x.batch ?? 1) - (y.batch ?? 1));
   const cat = categories.find((x) => x.id === c.categoryId);
   const learners = enrollments.filter((e) => e.kind === "course" && e.refId === c.id);
   const totalVideo = c.lessons.reduce((a, l) => a + (videos.find((v) => v.id === l.videoId)?.durationSec ?? 0), 0);
@@ -109,6 +112,7 @@ function CourseDetail() {
             {c.status === "published" && <button className={s.ghost} type="button" onClick={() => setStatus("draft")}><Undo2 size={16} /> ยกเลิกเผยแพร่</button>}
             {c.status === "archived" && <button className={s.ghost} type="button" onClick={() => setStatus("draft")}><Undo2 size={16} /> นำกลับมาเป็นฉบับร่าง</button>}
             {c.status !== "archived" && <button className={s.ghost} type="button" onClick={() => setStatus("archived")}><Archive size={16} /> เก็บถาวร</button>}
+            <button className={s.outline} type="button" onClick={() => setNewBatch(true)}><Copy size={16} /> เปิดรุ่นใหม่</button>
             <Link className={s.outline} href={`${A}/courses/${c.id}/edit`}><Pencil size={16} /> แก้ไขข้อมูล</Link>
             <button className={s.danger} type="button" onClick={remove}><Trash2 size={16} /> ลบ</button>
           </>
@@ -121,6 +125,7 @@ function CourseDetail() {
           <div style={{ flex: 1 }}>
             <div className={s.row} style={{ marginBottom: 8 }}>
               <Badge tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status]}</Badge>
+              {c.batch && <Badge tone="info">รุ่นที่ {c.batch}</Badge>}
               <Badge tone="brand">{cat?.name}</Badge>
               {c.creditType !== "none" && <Badge tone="info">{c.credits} {c.creditType}</Badge>}
               {c.tags.map((t) => <span key={t} className={s.chip}>#{t}</span>)}
@@ -180,6 +185,21 @@ function CourseDetail() {
         ]}
       />
 
+      {tab === "overview" && batches.length > 1 && (
+        <Card title="รุ่นทั้งหมดของคอร์สนี้">
+          {batches.map((b) => (
+            <div key={b.id} className={s.listItem}>
+              <Badge tone="info">รุ่นที่ {b.batch ?? 1}</Badge>
+              <div style={{ flex: 1 }}>
+                {b.id === c.id ? <span className={s.strong}>{b.title} (รุ่นนี้)</span> : <Link className={s.link} href={`${A}/courses/${b.id}`}>{b.title}</Link>}
+              </div>
+              <Badge tone={STATUS_TONE[b.status]}>{STATUS_LABEL[b.status]}</Badge>
+              <span className={s.tiny}>{num(b.enrollments)} ผู้เรียน</span>
+            </div>
+          ))}
+        </Card>
+      )}
+
       {tab === "overview" && (
         <Card title="รายละเอียดคอร์ส" actions={<Link className={s.link} href={`${A}/courses/${c.id}/edit`}>แก้ไข</Link>}>
           <p style={{ whiteSpace: "pre-line", margin: 0 }}>{c.details || "—"}</p>
@@ -193,7 +213,12 @@ function CourseDetail() {
       {tab === "lessons" && (
         <>
           <div className={s.between} style={{ marginBottom: "0.8rem" }}>
-            <span className={s.muted}>ลำดับบทเรียน — ผู้เรียนต้องเรียนตามลำดับ</span>
+            <label className={s.check} title="ต้องจบบทก่อนหน้าจึงเปิดบทถัดไป และต้องจบทุกบทจึงทำข้อสอบท้ายคอร์สได้">
+              <input type="checkbox" checked={isSequential(c)} onChange={(e) => update({ sequential: e.target.checked })} />
+              <span>
+                <b>เรียนตามลำดับ</b> <span className={s.muted}>— ต้องจบบทก่อนหน้าจึงเปิดบทถัดไป และจบทุกบทจึงทำข้อสอบท้ายคอร์สได้</span>
+              </span>
+            </label>
             <button className={s.primary} type="button" onClick={() => setAddLesson(true)}><Plus size={16} /> เพิ่มบทเรียน</button>
           </div>
           {c.lessons.length === 0 && <div className={`${s.empty} ${s.center}`} style={{ padding: "2rem" }}>ยังไม่มีบทเรียน — กด “เพิ่มบทเรียน” เพื่อเริ่ม</div>}
@@ -220,6 +245,12 @@ function CourseDetail() {
                       )}
                       <Badge tone={l.quiz ? "brand" : "muted"}>{l.quiz ? `คำถามท้ายบท ${l.quiz.questions.length} ข้อ` : "ไม่มีคำถามท้ายบท"}</Badge>
                       <Badge tone="muted">เอกสาร {l.documents.length}</Badge>
+                      {l.type !== "article" && (
+                        <Badge tone="muted">
+                          จบเมื่อดู {videoRules(l).minWatchPercent}%{videoRules(l).preventSkip ? " · ห้ามกรอ" : ""}
+                        </Badge>
+                      )}
+                      {isSequential(c) && i > 0 && <Badge tone="warning">🔒 เปิดเมื่อจบบทที่ {i}</Badge>}
                     </div>
                   </div>
                   <div className={s.actions}>
@@ -235,6 +266,9 @@ function CourseDetail() {
         </>
       )}
 
+      {tab === "exam" && isSequential(c) && (
+        <div className={s.notice} style={{ marginBottom: "1rem" }}>🔒 ผู้เรียนทำแบบทดสอบท้ายคอร์สได้เมื่อเรียนจบทุกบทแล้ว (ตั้งค่าที่แท็บบทเรียน → เรียนตามลำดับ)</div>
+      )}
       {tab === "exam" && (
         <QuizEditor
           title="แบบทดสอบท้ายคอร์ส (Final Exam)"
@@ -246,6 +280,8 @@ function CourseDetail() {
       )}
 
       {tab === "learners" && <LearnersPanel course={c} />}
+
+      {newBatch && <NewBatchModal course={c} onClose={() => setNewBatch(false)} />}
 
       {addLesson && (
         <AddLessonModal
