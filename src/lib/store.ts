@@ -4,6 +4,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import * as seed from "./mock/data";
 import type {
   Announcement,
+  CertificateTemplate,
   Article,
   Category,
   Coupon,
@@ -39,6 +40,7 @@ export interface Collections {
   gradingAttempts: GradingAttempt[];
   cpeSettings: CpeSettings;
   announcements: Announcement[];
+  certificateTemplates: CertificateTemplate[];
 }
 
 const SEED: Collections = {
@@ -57,6 +59,7 @@ const SEED: Collections = {
   gradingAttempts: seed.gradingAttempts,
   cpeSettings: seed.cpeSettings,
   announcements: seed.announcements,
+  certificateTemplates: seed.certificateTemplates,
 };
 
 const PREFIX = "pa_mock_v8_";

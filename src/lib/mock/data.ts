@@ -1,5 +1,6 @@
 import type {
   Announcement,
+  CertificateTemplate,
   Article,
   Category,
   Coupon,
@@ -690,5 +691,42 @@ export const announcements: Announcement[] = [
     emailed: false,
     author: "admin",
     createdAt: daysAgo(12),
+  },
+];
+
+// ---------- Certificate templates ----------
+export const certificateTemplates: CertificateTemplate[] = [
+  {
+    id: "ct-1",
+    name: "แม่แบบหลัก — Pharmacy Academy",
+    orientation: "landscape",
+    heading: "ประกาศนียบัตร",
+    intro: "สภาเภสัชกรรม ขอมอบประกาศนียบัตรฉบับนี้เพื่อแสดงว่า",
+    body: "ได้ผ่านการอบรมหลักสูตร “{course}”\nเมื่อวันที่ {date}",
+    accent: "#737300",
+    showLogo: true,
+    showCredits: true,
+    showQr: true,
+    signers: [{ name: "ภก.ตัวอย่าง ลงนาม", position: "นายกสภาเภสัชกรรม" }],
+    isDefault: true,
+    updatedAt: daysAgo(30),
+  },
+  {
+    id: "ct-2",
+    name: "หลักสูตรร่วมกับวิทยาลัย (2 ลายเซ็น)",
+    orientation: "landscape",
+    heading: "วุฒิบัตรการอบรม",
+    intro: "ขอรับรองว่า",
+    body: "ได้สำเร็จการอบรม “{course}”\nเมื่อวันที่ {date}",
+    accent: "#3b6b9a",
+    showLogo: true,
+    showCredits: true,
+    showQr: true,
+    signers: [
+      { name: "ภก.ตัวอย่าง ลงนาม", position: "นายกสภาเภสัชกรรม" },
+      { name: "ภญ.ตัวอย่าง ผู้อำนวยการ", position: "ผู้อำนวยการหลักสูตร" },
+    ],
+    isDefault: false,
+    updatedAt: daysAgo(90),
   },
 ];

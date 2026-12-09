@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Award, BookOpen, CheckCircle2, Wallet } from "lucide-react";
-import { Badge, Card, Page, PageHeader, Progress, StatCard, Stats, Tabs, s } from "@/components/ui";
+import { Badge, Card, Modal, Page, PageHeader, Progress, StatCard, Stats, Tabs, s } from "@/components/ui";
+import { CertificatePreview, useCertData } from "@/components/certificate";
+import type { Enrollment } from "@/lib/mock/types";
 import { CYCLE_STATUS, cpeCycle } from "@/lib/rules";
 import { useStore } from "@/lib/store";
 import { baht, dateTh, GRANT_REASON_SHORT, METHOD_LABEL, ORDER_STATUS } from "@/lib/format";
@@ -23,6 +25,8 @@ export default function PharmacistDetailPage() {
   const [credits] = useStore("creditRecords");
   const [cpe] = useStore("cpeSettings");
   const [tab, setTab] = useState<Tab>("learning");
+  const [viewingCert, setViewingCert] = useState<Enrollment | null>(null);
+  const buildCert = useCertData();
 
   const p = pharmacists.find((x) => x.id === id);
   if (!p) return <Page><PageHeader title="ไม่พบเภสัชกร" crumbs={[{ label: "เภสัชกร", href: `${A}/pharmacists` }]} /></Page>;
@@ -176,7 +180,7 @@ export default function PharmacistDetailPage() {
                   <td className={s.mono}>{e.certificateCode}</td>
                   <td>{refOf(e.kind, e.refId)?.title}</td>
                   <td>{dateTh(e.completedAt)}</td>
-                  <td className={s.right}><button className={`${s.ghost} ${s.small}`} type="button" onClick={() => toast("ดาวน์โหลดใบรับรอง (mockup)", "info")}>ดาวน์โหลด PDF</button></td>
+                  <td className={s.right}><div className={s.actions} style={{ justifyContent: "flex-end" }}><button className={`${s.ghost} ${s.small}`} type="button" onClick={() => setViewingCert(e)}>ดูใบประกาศ</button><button className={`${s.ghost} ${s.small}`} type="button" onClick={() => toast("ดาวน์โหลดใบรับรอง (mockup)", "info")}>PDF</button></div></td>
                 </tr>
               ))}
             </tbody>
@@ -204,6 +208,16 @@ export default function PharmacistDetailPage() {
           </table>
         </div>
       )}
+      {viewingCert && (() => {
+        const { data, template } = buildCert(viewingCert);
+        return (
+          <Modal title={`ใบประกาศ ${viewingCert.certificateCode}`} onClose={() => setViewingCert(null)} wide>
+            <div style={{ display: "flex", justifyContent: "center", background: "#f3f1e4", padding: 16, borderRadius: 10 }}>
+              {template && <CertificatePreview t={template} data={data} width={820} />}
+            </div>
+          </Modal>
+        );
+      })()}
     </Page>
   );
 }

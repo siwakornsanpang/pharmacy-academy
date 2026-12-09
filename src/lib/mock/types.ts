@@ -120,6 +120,8 @@ export interface Course {
   /** กลุ่มคอร์สเดียวกันที่เปิดหลายรุ่น และเลขรุ่น */
   seriesId?: string;
   batch?: number;
+  /** แม่แบบใบประกาศที่ใช้ (ไม่ระบุ = แม่แบบหลัก) */
+  certificateTemplateId?: string;
   summary: string;
   details: string;
   categoryId: string;
@@ -325,4 +327,21 @@ export interface Announcement {
   emailed: boolean;
   author: string;
   createdAt: string;
+}
+
+/** แม่แบบใบประกาศนียบัตร */
+export interface CertificateTemplate {
+  id: string;
+  name: string;
+  orientation: "landscape" | "portrait";
+  heading: string; // เช่น "ประกาศนียบัตร"
+  intro: string; // เช่น "ขอมอบประกาศนียบัตรฉบับนี้เพื่อแสดงว่า"
+  body: string; // ข้อความหลัง ชื่อผู้เรียน — ใช้ {course} {date} {credits} {code}
+  accent: string; // สีกรอบ/หัวข้อ
+  showLogo: boolean;
+  showCredits: boolean;
+  showQr: boolean;
+  signers: { name: string; position: string }[];
+  isDefault: boolean;
+  updatedAt: string;
 }

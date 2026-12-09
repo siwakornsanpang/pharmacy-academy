@@ -17,6 +17,7 @@ import {
   TicketPercent,
   BarChart3,
   PenLine,
+  ScrollText,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -74,6 +75,7 @@ export const ACADEMY_MENU: MenuItem[] = [
   { id: "categories", title: "หมวดหมู่และแท็ก", icon: <Tags size={18} />, href: `${ACADEMY}/categories` },
   { id: "videos", title: "คลังวิดีโอ", icon: <Video size={18} />, href: `${ACADEMY}/videos` },
   { id: "credits", title: "CPE", icon: <Award size={18} />, href: `${ACADEMY}/credits` },
+  { id: "certificates", title: "ใบประกาศ", icon: <ScrollText size={18} />, href: `${ACADEMY}/certificates` },
   {
     id: "payments",
     title: "การเงิน",

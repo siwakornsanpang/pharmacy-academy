@@ -59,6 +59,7 @@ export function CourseForm({ initial, isNew }: { initial: Course; isNew: boolean
   const [tags] = useStore("tags");
   const [videos] = useStore("videos");
   const [cpeSettings] = useStore("cpeSettings");
+  const [certTemplates] = useStore("certificateTemplates");
   const [c, setC] = useState<Course>(initial);
   const [step, setStep] = useState(0);
   const set = <K extends keyof Course>(k: K, v: Course[K]) => setC((p) => ({ ...p, [k]: v }));
@@ -256,6 +257,14 @@ export function CourseForm({ initial, isNew }: { initial: Course; isNew: boolean
             <label className={s.check}>
               <input type="checkbox" checked={c.hasCertificate} onChange={(e) => set("hasCertificate", e.target.checked)} /> ออกใบรับรองเมื่อเรียนจบและสอบผ่าน
             </label>
+            {c.hasCertificate && (
+              <Field label="แม่แบบใบประกาศ" hint="(ออกแบบได้ที่เมนูใบประกาศ)">
+                <select value={c.certificateTemplateId ?? ""} onChange={(e) => set("certificateTemplateId", e.target.value || undefined)}>
+                  <option value="">ใช้แม่แบบหลัก ({certTemplates.find((t) => t.isDefault)?.name ?? "-"})</option>
+                  {certTemplates.filter((t) => !t.isDefault).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </Field>
+            )}
             {isNew ? (
               <div className={s.notice}>คอร์สใหม่จะถูกบันทึกเป็น <b>ฉบับร่าง</b> — เผยแพร่ได้หลังเพิ่มบทเรียน (มีวิดีโอทุกบท){c.creditType === "CPE" && " และแบบทดสอบท้ายคอร์ส"}</div>
             ) : (

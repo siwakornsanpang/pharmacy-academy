@@ -11,6 +11,7 @@ import { LearnersPanel } from "@/components/learners-panel";
 import { codesText } from "@/components/activity-codes";
 import { NewBatchModal } from "@/components/new-batch";
 import { AnnouncementsPanel } from "@/components/announcements";
+import { ProgressPanel } from "@/components/progress-panel";
 import { useStore, newId } from "@/lib/store";
 import { baht, dateTh, duration, num, STATUS_LABEL, STATUS_TONE } from "@/lib/format";
 import { confirmDialog, infoList, toast } from "@/lib/alert";
@@ -18,7 +19,7 @@ import { LINK_KIND_LABEL, coursePublishBlockers, coursePublishChecks, detectLink
 import { CheckCircle2, XCircle } from "lucide-react";
 
 const A = "/backoffice/module/academy";
-type Tab = "overview" | "lessons" | "exam" | "learners" | "announcements";
+type Tab = "overview" | "lessons" | "exam" | "learners" | "progress" | "announcements";
 
 export default function CourseDetailPage() {
   return (
@@ -39,6 +40,7 @@ function CourseDetail() {
   const [pharmacists] = useStore("pharmacists");
   const [cpeSettings] = useStore("cpeSettings");
   const [announcements] = useStore("announcements");
+  const [certTemplates] = useStore("certificateTemplates");
   const [tab, setTab] = useState<Tab>((search.get("tab") as Tab) || "overview");
   const [addLesson, setAddLesson] = useState(false);
   const [newBatch, setNewBatch] = useState(false);
@@ -60,6 +62,7 @@ function CourseDetail() {
     return true;
   };
   const checks = coursePublishChecks(c, videos, cpeSettings);
+  const certTemplate = certTemplates.find((t) => t.id === c.certificateTemplateId) ?? certTemplates.find((t) => t.isDefault);
   const batches = courses.filter((x) => (x.seriesId ?? x.id) === (c.seriesId ?? c.id)).sort((x, y) => (x.batch ?? 1) - (y.batch ?? 1));
   const cat = categories.find((x) => x.id === c.categoryId);
   const learners = enrollments.filter((e) => e.kind === "course" && e.refId === c.id);
@@ -142,6 +145,7 @@ function CourseDetail() {
               <dt>สิ้นสุดคอร์ส</dt><dd>{dateTh(c.endAt)}</dd>
               <dt>เผยแพร่เมื่อ</dt><dd>{dateTh(c.publishedAt)}</dd>
               <dt>อัปเดตล่าสุด</dt><dd>{dateTh(c.updatedAt, true)}</dd>
+              <dt>ใบประกาศ</dt><dd>{c.hasCertificate ? <Link className={s.link} href={`${A}/certificates/${certTemplate?.id}`}>{certTemplate?.name ?? "-"}</Link> : "ไม่ออก"}</dd>
             </dl>
           </div>
         </div>
@@ -184,6 +188,7 @@ function CourseDetail() {
           { id: "lessons", label: `บทเรียน (${c.lessons.length})` },
           { id: "exam", label: "แบบทดสอบท้ายคอร์ส" },
           { id: "learners", label: `ผู้เรียน (${learners.length})` },
+          { id: "progress", label: "ความคืบหน้า" },
           { id: "announcements", label: `ประกาศ (${announcements.filter((a) => a.courseId === c.id).length})` },
         ]}
       />
@@ -288,6 +293,7 @@ function CourseDetail() {
       )}
 
       {tab === "learners" && <LearnersPanel course={c} />}
+      {tab === "progress" && <ProgressPanel course={c} />}
       {tab === "announcements" && <AnnouncementsPanel course={c} />}
 
       {newBatch && <NewBatchModal course={c} onClose={() => setNewBatch(false)} />}
