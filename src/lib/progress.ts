@@ -1,4 +1,4 @@
-import type { Course, Enrollment } from "./mock/types";
+import type { Course, Enrollment, ExamAttempt, LessonProgress } from "./mock/types";
 
 /**
  * ความคืบหน้ารายบท (mockup) — ข้อมูลจำลองเก็บแค่ % รวมของผู้เรียน
@@ -19,7 +19,39 @@ function hash(s: string) {
   return h;
 }
 
-export function learnerProgress(c: Course, e: Enrollment, sequential: boolean): LearnerProgress {
+export function learnerProgress(c: Course, e: Enrollment, sequential: boolean, real?: { lessons: LessonProgress[]; exams: ExamAttempt[] }): LearnerProgress {
+  // มีข้อมูลจริงจากหน้าบ้าน → ใช้ข้อมูลจริง
+  const mine = real?.lessons.filter((p) => p.enrollmentId === e.id) ?? [];
+  const myExams = real?.exams.filter((a) => a.enrollmentId === e.id) ?? [];
+  if (mine.length || myExams.length) {
+    let openSeen = false;
+    const lessons: CellState[] = c.lessons.map((l, i) => {
+      const p = mine.find((x) => x.lessonId === l.id);
+      if (p?.completed) return { kind: "done" };
+      const prevDone = i === 0 || Boolean(mine.find((x) => x.lessonId === c.lessons[i - 1].id)?.completed);
+      if (sequential && !prevDone) return { kind: "locked" };
+      if (p && (p.maxWatchedSec > 0 || p.contentDone) && !openSeen) {
+        openSeen = true;
+        return { kind: "partial", percent: p.contentDone ? 100 : Math.min(99, Math.round(p.maxWatchedSec / 6)) };
+      }
+      return { kind: "todo" };
+    });
+    const lastExam = myExams[myExams.length - 1];
+    const exam: LearnerProgress["exam"] = !c.exam
+      ? { kind: "none" }
+      : e.completed
+        ? { kind: "passed", score: lastExam?.score, max: lastExam?.max, attempts: myExams.length }
+        : lastExam
+          ? { kind: lastExam.status === "failed" ? "failed" : "todo", score: lastExam.score, max: lastExam.max, attempts: myExams.length }
+          : { kind: "todo" };
+    const allDone = lessons.every((x) => x.kind === "done");
+    return {
+      lessons,
+      exam,
+      completed: e.completed,
+      status: e.completed ? "completed" : allDone && c.exam ? "stuck_exam" : mine.length ? "in_progress" : "not_started",
+    };
+  }
   const n = c.lessons.length;
   const units = n + (c.exam ? 1 : 0);
   const max = c.exam?.questions.reduce((a, q) => a + q.score, 0) ?? 0;

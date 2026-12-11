@@ -23,6 +23,9 @@ function Cell({ c }: { c: CellState }) {
 export function ProgressPanel({ course }: { course: Course }) {
   const [enrollments] = useStore("enrollments");
   const [pharmacists] = useStore("pharmacists");
+  const [lessonProgress] = useStore("lessonProgress");
+  const [examAttempts] = useStore("examAttempts");
+  const real = { lessons: lessonProgress, exams: examAttempts };
   const [filter, setFilter] = useState<"" | keyof typeof PROGRESS_STATUS>("");
   const [q, setQ] = useState("");
   const seq = isSequential(course);
@@ -31,11 +34,12 @@ export function ProgressPanel({ course }: { course: Course }) {
     const t = q.trim().toLowerCase();
     return enrollments
       .filter((e) => e.kind === "course" && e.refId === course.id && !e.revokedAt)
-      .map((e) => ({ e, p: pharmacists.find((x) => x.id === e.pharmacistId), pr: learnerProgress(course, e, seq) }))
+      .map((e) => ({ e, p: pharmacists.find((x) => x.id === e.pharmacistId), pr: learnerProgress(course, e, seq, real) }))
       .filter((r) => (!filter || r.pr.status === filter) && (!t || r.p?.name.toLowerCase().includes(t) || r.p?.license.toLowerCase().includes(t)));
-  }, [enrollments, pharmacists, course, seq, filter, q]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enrollments, pharmacists, course, seq, filter, q, lessonProgress, examAttempts]);
 
-  const all = enrollments.filter((e) => e.kind === "course" && e.refId === course.id && !e.revokedAt).map((e) => learnerProgress(course, e, seq));
+  const all = enrollments.filter((e) => e.kind === "course" && e.refId === course.id && !e.revokedAt).map((e) => learnerProgress(course, e, seq, real));
   const count = (k: keyof typeof PROGRESS_STATUS) => all.filter((p) => p.status === k).length;
 
   return (

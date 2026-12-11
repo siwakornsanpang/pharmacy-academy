@@ -7,6 +7,7 @@ import { Badge, Field, Modal, Page, PageHeader, Segment, s } from "@/components/
 import { useStore } from "@/lib/store";
 import { baht, dateTh } from "@/lib/format";
 import { toast } from "@/lib/alert";
+import { revokeForOrder } from "@/web/learner";
 
 const A = "/backoffice/module/academy";
 const RS = { PENDING: { label: "รอดำเนินการ", tone: "warning" as const }, APPROVED: { label: "อนุมัติแล้ว", tone: "success" as const }, REJECTED: { label: "ปฏิเสธแล้ว", tone: "danger" as const } };
@@ -26,7 +27,10 @@ export default function RefundsPage() {
     if (deciding.action === "REJECTED" && !note.trim()) return toast("กรุณาระบุเหตุผลที่ปฏิเสธ", "warning");
     const { r, action } = deciding;
     setRefunds((l) => l.map((x) => (x.id === r.id ? { ...x, status: action, decidedAt: new Date().toISOString(), note } : x)));
-    if (action === "APPROVED") setOrders((l) => l.map((o) => (o.id === r.orderId ? { ...o, status: "REFUNDED" } : o)));
+    if (action === "APPROVED") {
+      setOrders((l) => l.map((o) => (o.id === r.orderId ? { ...o, status: "REFUNDED" } : o)));
+      revokeForOrder(r.orderId);
+    }
     toast(action === "APPROVED" ? "อนุมัติคืนเงินแล้ว — สิทธิ์เข้าเรียนถูกยกเลิก" : "ปฏิเสธคำขอแล้ว");
     setDeciding(null);
     setNote("");

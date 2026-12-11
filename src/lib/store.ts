@@ -4,6 +4,8 @@ import { useCallback, useSyncExternalStore } from "react";
 import * as seed from "./mock/data";
 import type {
   Announcement,
+  ExamAttempt,
+  LessonProgress,
   CertificateTemplate,
   Article,
   Category,
@@ -41,6 +43,8 @@ export interface Collections {
   cpeSettings: CpeSettings;
   announcements: Announcement[];
   certificateTemplates: CertificateTemplate[];
+  lessonProgress: LessonProgress[];
+  examAttempts: ExamAttempt[];
 }
 
 const SEED: Collections = {
@@ -60,6 +64,8 @@ const SEED: Collections = {
   cpeSettings: seed.cpeSettings,
   announcements: seed.announcements,
   certificateTemplates: seed.certificateTemplates,
+  lessonProgress: seed.lessonProgress,
+  examAttempts: seed.examAttempts,
 };
 
 const PREFIX = "pa_mock_v8_";
@@ -111,4 +117,12 @@ export function resetMockData() {
 
 export function newId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** อ่าน/เขียนนอก React (ใช้ในขั้นตอนที่แตะหลาย collection พร้อมกัน เช่น ชำระเงิน จบคอร์ส) */
+export function getCollection<K extends keyof Collections>(key: K): Collections[K] {
+  return read(key);
+}
+export function setCollection<K extends keyof Collections>(key: K, value: Collections[K]) {
+  write(key, value);
 }

@@ -7,6 +7,7 @@ import { Badge, Card, Field, Page, PageHeader, s } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { dateTh, QTYPE_LABEL } from "@/lib/format";
 import { confirmDialog, toast } from "@/lib/alert";
+import { applyGradingResult } from "@/web/learner";
 
 const A = "/backoffice/module/academy";
 
@@ -42,6 +43,7 @@ export default function GradeAttemptPage() {
           : x,
       ),
     );
+    applyGradingResult(a, got, max);
     toast("บันทึกผลการตรวจแล้ว");
     router.push(`${A}/grading`);
   };

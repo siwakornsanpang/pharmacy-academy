@@ -273,6 +273,10 @@ export interface Order {
   status: OrderStatus;
   createdAt: string;
   paidAt: string | null;
+  /** ขอใบกำกับภาษี (หน้าบ้าน) */
+  taxInvoice?: { name: string; taxId: string; address: string } | null;
+  /** ชื่อไฟล์สลิป (โอนเงิน) */
+  slipName?: string | null;
 }
 
 export interface Transaction {
@@ -344,4 +348,33 @@ export interface CertificateTemplate {
   signers: { name: string; position: string }[];
   isDefault: boolean;
   updatedAt: string;
+}
+
+/** ความคืบหน้ารายบทของผู้เรียน (หน้าบ้านบันทึก หลังบ้านอ่านไปแสดงในแท็บความคืบหน้า) */
+export interface LessonProgress {
+  id: string; // `${enrollmentId}:${lessonId}`
+  enrollmentId: string;
+  lessonId: string;
+  maxWatchedSec: number; // ดูไกลสุดถึงวินาทีไหน (ใช้กับห้ามกรอ)
+  lastPositionSec: number; // ดูต่อจากจุดเดิม
+  contentDone: boolean; // ดู/อ่าน/เปิดลิงก์ครบตามกติกาแล้ว
+  quizPassed: boolean;
+  quizAttempts: number;
+  quizBestPercent: number | null;
+  videoAnswers: Record<string, string>; // questionId → optionId หรือข้อความ
+  completed: boolean; // จบบท (เนื้อหาครบ + ผ่านคำถามท้ายบทถ้ามี)
+  updatedAt: string;
+}
+
+/** การทำข้อสอบท้ายคอร์สแต่ละครั้ง */
+export interface ExamAttempt {
+  id: string;
+  enrollmentId: string;
+  courseId: string;
+  pharmacistId: string;
+  score: number;
+  max: number;
+  percent: number;
+  status: "passed" | "failed" | "pending_grading";
+  submittedAt: string;
 }

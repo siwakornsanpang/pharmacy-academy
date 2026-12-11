@@ -7,6 +7,7 @@ import { Badge, Card, Page, PageHeader, s } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { baht, dateTh, METHOD_LABEL, ORDER_STATUS } from "@/lib/format";
 import { confirmDialog, toast } from "@/lib/alert";
+import { grantFromOrder } from "@/web/learner";
 
 const A = "/backoffice/module/academy";
 
@@ -28,7 +29,8 @@ export default function OrderDetailPage() {
     if (!(await confirmDialog(msg, undefined, status === "CANCELLED"))) return;
     setOrders((l) => l.map((x) => (x.id === o.id ? { ...x, status, paidAt: status === "PAID" ? new Date().toISOString() : null } : x)));
     setTransactions((l) => l.map((t) => (t.orderId === o.id ? { ...t, status: status === "PAID" ? "SUCCESS" : "FAIL" } : t)));
-    toast("อัปเดตคำสั่งซื้อแล้ว");
+    if (status === "PAID") grantFromOrder(o.id);
+    toast(status === "PAID" ? "ยืนยันแล้ว — เปิดสิทธิ์เรียนให้ผู้ซื้อแล้ว" : "อัปเดตคำสั่งซื้อแล้ว");
   };
 
   return (
@@ -97,7 +99,15 @@ export default function OrderDetailPage() {
                 <dt>ช่องทาง</dt><dd>{METHOD_LABEL[o.method]}</dd>
               </dl>
               {o.method === "bank_transfer" && (
-                <div className={s.dropzone} onClick={() => toast("เปิดดูสลิป (mockup)", "info")}><ImageIcon size={22} /><div>ดูสลิปการโอน</div></div>
+                <div className={s.dropzone} onClick={() => toast("เปิดดูสลิป (mockup)", "info")}><ImageIcon size={22} /><div>ดูสลิปการโอน{o.slipName ? ` (${o.slipName})` : ""}</div></div>
+              )}
+              {o.taxInvoice && (
+                <div className={s.notice}>
+                  <b>ขอใบกำกับภาษี</b>
+                  <br />
+                  {o.taxInvoice.name} · เลขผู้เสียภาษี {o.taxInvoice.taxId}
+                  {o.taxInvoice.address ? <><br />{o.taxInvoice.address}</> : null}
+                </div>
               )}
               {refund && <Link className={s.link} href={`${A}/payments/refunds`}>มีคำขอคืนเงิน ({refund.status === "PENDING" ? "รอดำเนินการ" : refund.status === "APPROVED" ? "อนุมัติแล้ว" : "ปฏิเสธ"}) →</Link>}
             </div>

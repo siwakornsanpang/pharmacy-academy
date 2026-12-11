@@ -22,7 +22,7 @@ export const SAMPLE_CERT: CertData = {
 };
 
 /** QR จำลอง: ลายตารางที่สร้างจากเลขที่ใบประกาศ (ระบบจริงใช้ QR ที่ลิงก์ไปหน้าตรวจสอบ) */
-function FakeQr({ value, size }: { value: string; size: number }) {
+export function FakeQr({ value, size }: { value: string; size: number }) {
   const n = 21;
   let h = 2166136261;
   const bits: boolean[] = [];

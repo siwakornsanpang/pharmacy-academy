@@ -1,5 +1,7 @@
 import type {
   Announcement,
+  ExamAttempt,
+  LessonProgress,
   CertificateTemplate,
   Article,
   Category,
@@ -730,3 +732,7 @@ export const certificateTemplates: CertificateTemplate[] = [
     updatedAt: daysAgo(90),
   },
 ];
+
+// ---------- Learner-side records (หน้าบ้านเขียน) ----------
+export const lessonProgress: LessonProgress[] = [];
+export const examAttempts: ExamAttempt[] = [];
