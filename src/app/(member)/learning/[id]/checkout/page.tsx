@@ -423,7 +423,7 @@ export default function CheckoutPage() {
               {done.status === "PAID" ? (
                 <button type="button" className={f.primaryButton} onClick={() => router.push(`/learning/${c.id}/learn`)}>เริ่มเรียนเลย</button>
               ) : (
-                <button type="button" className={f.primaryButton} onClick={() => router.push("/learning/mine?tab=orders")}>ดูคำสั่งซื้อของฉัน</button>
+                <button type="button" className={f.primaryButton} onClick={() => router.push("/learning/payments")}>ดูคำสั่งซื้อของฉัน</button>
               )}
               <button type="button" className={f.secondaryButton} onClick={() => router.push("/learning/mine")}>ไปที่การเรียนของฉัน</button>
             </div>

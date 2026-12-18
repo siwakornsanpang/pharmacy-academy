@@ -87,7 +87,7 @@ export default function CourseDetailPage() {
             <br />
             คำสั่งซื้อ {pending.orderNo} — เจ้าหน้าที่จะตรวจสลิปและเปิดสิทธิ์เรียนให้
           </div>
-          <button type="button" className={`${m.shareLinkBtn} ThaiFont`} onClick={() => router.push("/learning/mine?tab=orders")}><span>ดูคำสั่งซื้อ</span></button>
+          <button type="button" className={`${m.shareLinkBtn} ThaiFont`} onClick={() => router.push("/learning/payments")}><span>ดูคำสั่งซื้อ</span></button>
         </>
       );
     if (closed) return <button type="button" className={`${m.registerBtn} ${m.btnDisabled} ThaiFont`} disabled>ปิดรับสมัครแล้ว</button>;

@@ -1,20 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Award, BookOpen, Check, ChevronRight, PlayCircle, Receipt } from "lucide-react";
+import { Award, BookOpen, Check, ChevronRight, PlayCircle } from "lucide-react";
 import s from "@/web/academy.module.css";
 import LearningBanner from "@/web/learning/LearningBanner";
 import MyCourseCard from "@/web/learning/MyCourseCard";
 import pc from "@/web/learning/PopularCourses.module.css";
 import sc from "@/web/learning/StatusCards.module.css";
-import { baht } from "@/web/academy-ui";
 import { useAuth } from "@/web/member";
 import { useStore } from "@/lib/store";
-import { dateTh, METHOD_LABEL } from "@/lib/format";
+import { dateTh } from "@/lib/format";
 
-type Tab = "learning" | "done" | "certs" | "orders";
+type Tab = "learning" | "done" | "certs";
 
 export default function MinePage() {
   return (
@@ -33,6 +32,10 @@ function Mine() {
   const [credits] = useStore("creditRecords");
   const [categories] = useStore("categories");
   const [tab, setTab] = useState<Tab>((search.get("tab") as Tab) || "learning");
+  useEffect(() => {
+    const t = search.get("tab") as Tab | null;
+    if (t) setTab(t);
+  }, [search]);
   if (!member) return null;
 
   const mine = enrollments.filter((e) => e.pharmacistId === member.id && e.kind === "course" && !e.revokedAt);
@@ -105,7 +108,6 @@ function Mine() {
               ["learning", "กำลังเรียน", learning.length],
               ["done", "เรียนจบแล้ว", done.length],
               ["certs", "ใบประกาศ", done.filter((e) => e.certificateCode).length],
-              ["orders", "คำสั่งซื้อ", myOrders.length],
             ] as [Tab, string, number][]).map(([k, l, n]) => (
               <button key={k} type="button" className={`${s.uTab} ${tab === k ? s.uTabOn : ""}`} onClick={() => setTab(k)}>
                 {l}<span className={s.uTabCount}>{n}</span>
@@ -133,30 +135,6 @@ function Mine() {
                   </div>
                 );
               })}
-            </div>
-          )}
-          {tab === "orders" && (
-            <div className={s.stack}>
-              {myOrders.length === 0 && <Empty text="ยังไม่มีคำสั่งซื้อ" />}
-              {myOrders.map((o) => (
-                <div key={o.id} className={`${s.card} ${s.between}`} style={{ flexWrap: "wrap" }}>
-                  <div className={s.row} style={{ flexWrap: "nowrap" }}>
-                    <Receipt size={26} color="#737300" />
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{o.items.map((i) => i.title).join(", ")}</div>
-                      <div className={s.tiny}>
-                        {o.orderNo} · {dateTh(o.createdAt, true)} · {METHOD_LABEL[o.method]}{o.couponCode ? ` · คูปอง ${o.couponCode}` : ""}
-                      </div>
-                    </div>
-                  </div>
-                  <div className={s.row}>
-                    <b>{baht(o.total)}</b>
-                    <span className={`${s.badge} ${o.status === "PAID" ? s.badgeGreen : o.status === "PENDING" ? s.badgeAmber : o.status === "REFUNDED" ? s.badgeBlue : s.badgeGray}`}>
-                      {o.status === "PAID" ? "ชำระแล้ว" : o.status === "PENDING" ? "รอตรวจสอบ" : o.status === "REFUNDED" ? "คืนเงินแล้ว" : "ยกเลิก"}
-                    </span>
-                  </div>
-                </div>
-              ))}
             </div>
           )}
         </div>

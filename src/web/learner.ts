@@ -336,3 +336,43 @@ export function applyGradingResult(ga: GradingAttempt, score: number, max: numbe
   if (fp != null && fp >= course.exam.passPercent) completeCourse(member, course, e.id);
   else recomputeEnrollment(course, e.id);
 }
+
+// ---------------------------------------------------------------
+// การชำระเงินของผู้เรียน: ยกเลิกคำสั่งซื้อที่รอตรวจสอบ / ขอคืนเงิน
+// ---------------------------------------------------------------
+/** เงื่อนไขขอคืนเงิน: ชำระแล้ว เรียนไม่เกิน 50% ยังไม่จบ และยังไม่เคยขอ */
+export function refundEligibility(order: Order): { ok: true } | { ok: false; reason: string } {
+  if (order.status !== "PAID") return { ok: false, reason: "ขอคืนเงินได้เฉพาะคำสั่งซื้อที่ชำระแล้ว" };
+  if (order.total <= 0) return { ok: false, reason: "คำสั่งซื้อนี้ไม่มียอดชำระ" };
+  const existing = getCollection("refundRequests").find((r) => r.orderId === order.id && r.status !== "REJECTED");
+  if (existing) return { ok: false, reason: existing.status === "PENDING" ? "ส่งคำขอคืนเงินแล้ว รอเจ้าหน้าที่พิจารณา" : "คืนเงินแล้ว" };
+  const item = order.items[0];
+  const e = item ? activeEnrollment(getCollection("enrollments"), order.pharmacistId, item.refId) : null;
+  if (e?.completed) return { ok: false, reason: "เรียนจบคอร์สแล้ว ขอคืนเงินไม่ได้" };
+  if (e && e.progress > 50) return { ok: false, reason: `เรียนไปแล้ว ${e.progress}% (ขอคืนได้เมื่อเรียนไม่เกิน 50%)` };
+  return { ok: true };
+}
+
+export function requestRefund(order: Order, reason: string) {
+  setCollection("refundRequests", [
+    {
+      id: newId("rf"),
+      orderId: order.id,
+      pharmacistId: order.pharmacistId,
+      itemTitle: order.items.map((i) => i.title).join(", "),
+      amount: order.total,
+      reason,
+      status: "PENDING",
+      requestedAt: now(),
+      decidedAt: null,
+      note: "",
+    },
+    ...getCollection("refundRequests"),
+  ]);
+}
+
+/** ผู้เรียนยกเลิกคำสั่งซื้อแบบโอนเงินที่ยังรอตรวจสอบ */
+export function cancelPendingOrder(orderId: string) {
+  setCollection("orders", getCollection("orders").map((o) => (o.id === orderId && o.status === "PENDING" ? { ...o, status: "CANCELLED" } : o)));
+  setCollection("transactions", getCollection("transactions").map((t) => (t.orderId === orderId && t.status === "PENDING" ? { ...t, status: "FAIL" } : t)));
+}

@@ -20,7 +20,16 @@ const memberLinks: NavLink[] = [
     { name: "ข้อมูลของฉัน", href: "/profile" },
     { name: "E-Service", href: "/service" },
     { name: "งานประชุม", href: "/meeting" },
-    { name: "Pharmacy Academy", href: "/learning" },
+    {
+        name: "Pharmacy Academy",
+        href: "/learning",
+        children: [
+            { name: "หน้าแรก Academy", href: "/learning" },
+            { name: "คอร์สเรียนทั้งหมด", href: "/learning/courses" },
+            { name: "การเรียนของฉัน", href: "/learning/mine" },
+            { name: "การชำระเงินของฉัน", href: "/learning/payments" },
+        ],
+    },
     { name: "สินค้าสภาเภสัชกรรม", href: "/store" },
 ];
 
@@ -148,8 +157,8 @@ export default function MemberNavbar() {
                                         <div className={styles.dropdownMenu} role="menu">
                                             {link.children.map((child) => {
                                                 const childActive =
-                                                    child.href === "/service"
-                                                        ? pathname === "/service"
+                                                    child.href === "/service" || child.href === "/learning"
+                                                        ? pathname === child.href
                                                         : pathname === child.href ||
                                                           pathname.startsWith(`${child.href}/`);
                                                 return (
