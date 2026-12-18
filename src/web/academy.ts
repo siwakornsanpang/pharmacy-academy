@@ -51,19 +51,24 @@ export interface AcademyStats {
 
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-/** ภาพปกจำลอง (SVG) จากสีและชื่อคอร์ส — ระบบจริงใช้รูปที่อัปโหลดจากหลังบ้าน */
-export function coverSvg(title: string, color: string) {
-  const lines = title.length > 26 ? [title.slice(0, 26), title.slice(26, 52) + (title.length > 52 ? "…" : "")] : [title];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="#2e3a1f"/></linearGradient></defs>
-<rect width="800" height="450" fill="url(#g)"/>
-<circle cx="690" cy="80" r="160" fill="#fff" opacity="0.06"/><circle cx="90" cy="420" r="120" fill="#fff" opacity="0.05"/>
-<g fill="#fff" font-family="Kanit, Tahoma, sans-serif" font-weight="600" font-size="40">${lines
-    .map((l, i) => `<text x="48" y="${330 + i * 52 - (lines.length - 1) * 52}">${esc(l)}</text>`)
-    .join("")}</g>
-<text x="48" y="400" fill="#f0efe1" font-family="Kanit, Tahoma, sans-serif" font-size="20" opacity="0.85">Pharmacy Academy</text>
-</svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+/** ภาพปกคอร์ส — ใช้รูปชุดเดียวกับเว็บ pharmacy-web (ระบบจริงใช้รูปที่อัปโหลดจากหลังบ้าน) */
+const COVER_PHOTOS = [
+  "/images/public/meeting/meeting2.jpg",
+  "/images/public/service/service1.jpg",
+  "/images/public/meeting/meeting4.jpg",
+  "/images/public/service/service6.jpg",
+  "/images/public/meeting/meeting5.jpg",
+  "/images/public/service/service5.jpg",
+  "/images/public/meeting/meeting1.jpg",
+  "/images/public/service/service2.jpg",
+  "/images/public/meeting/meeting3.jpg",
+];
+/** เลือกรูปปกจากรหัสคอร์ส (course-1, course-2 …) ให้แต่ละคอร์สไม่ซ้ำกัน */
+export function courseCover(courseId: string) {
+  const n = Number(/(\d+)$/.exec(courseId)?.[1]);
+  let h = Number.isFinite(n) ? n - 1 : 0;
+  if (!Number.isFinite(n)) for (const ch of courseId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return COVER_PHOTOS[((h % COVER_PHOTOS.length) + COVER_PHOTOS.length) % COVER_PHOTOS.length];
 }
 
 function iconSvg(letter: string, color: string) {
@@ -98,7 +103,7 @@ export function toAcademyCourse(c: Course, categories: Category[], videos: Video
     id: c.id,
     title: c.title,
     summary: c.summary,
-    coverUrl: coverSvg(c.title, c.cover),
+    coverUrl: courseCover(c.id),
     outcomes: outcomes.length ? outcomes : [c.summary],
     instructorName: c.instructor,
     studentCount: c.enrollments,
@@ -127,15 +132,19 @@ export function toCategories(categories: Category[], courses: Course[]): Academy
 
 export function toInstructors(courses: Course[]): AcademyInstructor[] {
   const names = [...new Set(courses.filter(isVisible).map((c) => c.instructor).filter(Boolean))];
-  const palette = ["#737300", "#2f7d5b", "#3b6b9a", "#8a5a2b", "#7a4f9a", "#9b3b3b"];
+  let m = 0;
+  let f = 0;
   return names.slice(0, 4).map((name, i) => {
+    // รูปวิทยากรตัวอย่างจาก pharmacy-web (ภญ. = หญิง)
+    const female = /ภญ\./.test(name);
+    const photo = female ? `/images/public/learning/instructors/female_${(f++ % 2) + 1}.png` : `/images/public/learning/instructors/male_${(m++ % 2) + 1}.png`;
     const c = courses.find((x) => x.instructor === name)!;
     return {
       id: `ins-${i}`,
       name,
       title: "วิทยากร Pharmacy Academy",
       expertise: c.tags[0] ?? "เภสัชกรรม",
-      imageUrl: iconSvg(name.replace(/^(รศ\.|ผศ\.|อ\.)?(ภ[กญ]\.)?(ดร\.)?/, "").slice(0, 1) || "ภ", palette[i % palette.length]),
+      imageUrl: photo,
     };
   });
 }

@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Award, BookOpen, PlayCircle, Receipt } from "lucide-react";
+import { Award, BookOpen, Check, ChevronRight, PlayCircle, Receipt } from "lucide-react";
 import s from "@/web/academy.module.css";
 import LearningBanner from "@/web/learning/LearningBanner";
-import { AcademySubnav, baht } from "@/web/academy-ui";
-import { coverSvg } from "@/web/academy";
+import MyCourseCard from "@/web/learning/MyCourseCard";
+import pc from "@/web/learning/PopularCourses.module.css";
+import sc from "@/web/learning/StatusCards.module.css";
+import { baht } from "@/web/academy-ui";
 import { useAuth } from "@/web/member";
 import { useStore } from "@/lib/store";
 import { dateTh, METHOD_LABEL } from "@/lib/format";
@@ -29,6 +31,7 @@ function Mine() {
   const [enrollments] = useStore("enrollments");
   const [orders] = useStore("orders");
   const [credits] = useStore("creditRecords");
+  const [categories] = useStore("categories");
   const [tab, setTab] = useState<Tab>((search.get("tab") as Tab) || "learning");
   if (!member) return null;
 
@@ -41,64 +44,77 @@ function Mine() {
   const card = (eid: string) => {
     const e = mine.find((x) => x.id === eid)!;
     const c = courses.find((x) => x.id === e.refId);
-    if (!c) return null;
-    return (
-      <Link key={e.id} href={e.completed ? `/learning/${c.id}` : `/learning/${c.id}/learn`} className={s.myCard}>
-        <img src={coverSvg(c.title, c.cover)} alt="" className={s.myCover} />
-        <div className={s.myBody}>
-          <div style={{ fontWeight: 600, lineHeight: 1.4 }}>{c.title}</div>
-          {e.source === "manual" && <span className={`${s.badge} ${s.badgeBlue}`} style={{ width: "fit-content" }}>ได้รับสิทธิ์จากสภาฯ</span>}
-          <div className={s.progress}><div style={{ width: `${e.progress}%` }} /></div>
-          <div className={s.between}>
-            <span className={s.tiny}>{e.completed ? `จบเมื่อ ${dateTh(e.completedAt)}` : `เรียนไปแล้ว ${e.progress}%`}</span>
-            <span className={s.tiny}>เรียนได้ถึง {dateTh(e.accessUntil ?? c.endAt)}</span>
-          </div>
-          <span className={`${s.btn} ${e.completed ? s.btnGhost : s.btnPrimary}`} style={{ marginTop: 4 }}>
-            {e.completed ? <><Award size={16} /> ดูคอร์ส / ใบประกาศ</> : <><PlayCircle size={16} /> {e.progress ? "เรียนต่อ" : "เริ่มเรียน"}</>}
-          </span>
-        </div>
-      </Link>
-    );
+    const cat = categories.find((x) => x.id === c?.categoryId);
+    return c ? <MyCourseCard key={e.id} course={c} enrollment={e} categoryName={cat?.name} categoryColor={cat?.color} /> : null;
   };
+  const thaiYear = new Date().getFullYear() + 543;
+  const pendingOrders = myOrders.filter((o) => o.status === "PENDING").length;
 
   return (
     <div>
-      <LearningBanner />
-      <AcademySubnav />
-      <section className={s.section}>
-        <div className={s.container}>
-          <div className={s.between} style={{ marginBottom: "1.4rem", flexWrap: "wrap" }}>
-            <div>
-              <h1 className={s.h1}>การเรียนของฉัน</h1>
-              <p className={s.muted} style={{ margin: 0 }}>{member.name} · {member.license}</p>
+      <LearningBanner
+        title="การเรียนของฉัน"
+        subtitle={`${member.name} · ${member.license} — ติดตามคอร์สที่กำลังเรียน ใบประกาศ และหน่วยกิต CPE`}
+        image="/images/public/news/header page.png"
+        backHref="/learning"
+        backLabel="กลับสู่ Pharmacy Academy"
+      />
+
+      <section className={`${sc.memberSection} ThaiFont`}>
+        <div className={sc.container}>
+          <div className={sc.header}>
+            <h2 className={sc.title}>สถานะของฉัน</h2>
+            <Link href="/learning/courses" className={sc.manageLink}>เลือกคอร์สเพิ่ม <ChevronRight size={16} /></Link>
+          </div>
+          <div className={sc.statusGrid}>
+            <div className={sc.statusCard}>
+              <img className={sc.oliveImage} alt="" src="/images/public/home-olive.png" />
+              <div className={sc.cardContent}>
+                <h3 className={sc.mainValue}>{cpeYear}</h3>
+                <p className={sc.subLabel}>หน่วยกิต CPE ปี {thaiYear}</p>
+                <p className={sc.metaText}>จากคอร์สที่เรียนจบใน Academy</p>
+              </div>
+              <div className={sc.checkCircle}><Award size={24} color="white" strokeWidth={2.5} /></div>
             </div>
-            <div className={s.row}>
-              {[
-                ["กำลังเรียน", learning.length],
-                ["เรียนจบ", done.length],
-                [`CPE ปี ${new Date().getFullYear() + 543}`, cpeYear],
-              ].map(([k, v]) => (
-                <div key={k} className={`${s.card} ${s.cardSand}`} style={{ padding: "0.7rem 1.1rem", textAlign: "center", minWidth: 110 }}>
-                  <div className={s.tiny}>{k}</div>
-                  <div style={{ fontWeight: 700, fontSize: "1.3rem", color: "#454500" }}>{v}</div>
-                </div>
-              ))}
+            <div className={sc.statusCard}>
+              <img className={sc.oliveImage} alt="" src="/images/public/home-olive.png" />
+              <div className={sc.cardContent}>
+                <h3 className={sc.mainValue}>{learning.length}</h3>
+                <p className={sc.subLabel}>คอร์สที่กำลังเรียน</p>
+                <p className={sc.metaText}>{pendingOrders ? `รอตรวจสอบการชำระเงิน ${pendingOrders} รายการ` : "เรียนต่อได้ทุกเมื่อ"}</p>
+              </div>
+              <div className={sc.checkCircle}><PlayCircle size={24} color="white" strokeWidth={2.5} /></div>
+            </div>
+            <div className={sc.statusCard}>
+              <img className={sc.oliveImage} alt="" src="/images/public/home-olive.png" />
+              <div className={sc.cardContent}>
+                <h3 className={sc.mainValue}>{done.length}</h3>
+                <p className={sc.subLabel}>คอร์สที่เรียนจบ</p>
+                <p className={sc.metaText}>ใบประกาศ {done.filter((e) => e.certificateCode).length} ใบ</p>
+              </div>
+              <div className={sc.checkCircle}><Check size={24} color="white" strokeWidth={3} /></div>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className={s.tabs}>
+      <section className={s.section} style={{ paddingTop: "1rem" }}>
+        <div className={s.container}>
+          <div className={s.uTabs}>
             {([
-              ["learning", `กำลังเรียน (${learning.length})`],
-              ["done", `เรียนจบแล้ว (${done.length})`],
-              ["certs", `ใบประกาศ (${done.filter((e) => e.certificateCode).length})`],
-              ["orders", `คำสั่งซื้อ (${myOrders.length})`],
-            ] as [Tab, string][]).map(([k, l]) => (
-              <button key={k} type="button" className={`${s.tab} ${tab === k ? s.tabOn : ""}`} onClick={() => setTab(k)}>{l}</button>
+              ["learning", "กำลังเรียน", learning.length],
+              ["done", "เรียนจบแล้ว", done.length],
+              ["certs", "ใบประกาศ", done.filter((e) => e.certificateCode).length],
+              ["orders", "คำสั่งซื้อ", myOrders.length],
+            ] as [Tab, string, number][]).map(([k, l, n]) => (
+              <button key={k} type="button" className={`${s.uTab} ${tab === k ? s.uTabOn : ""}`} onClick={() => setTab(k)}>
+                {l}<span className={s.uTabCount}>{n}</span>
+              </button>
             ))}
           </div>
 
-          {tab === "learning" && (learning.length ? <div className={s.myGrid}>{learning.map((e) => card(e.id))}</div> : <Empty />)}
-          {tab === "done" && (done.length ? <div className={s.myGrid}>{done.map((e) => card(e.id))}</div> : <Empty text="ยังไม่มีคอร์สที่เรียนจบ" />)}
+          {tab === "learning" && (learning.length ? <div className={pc.grid} style={{ marginTop: 0 }}>{learning.map((e) => card(e.id))}</div> : <Empty />)}
+          {tab === "done" && (done.length ? <div className={pc.grid} style={{ marginTop: 0 }}>{done.map((e) => card(e.id))}</div> : <Empty text="ยังไม่มีคอร์สที่เรียนจบ" />)}
           {tab === "certs" && (
             <div className={s.stack}>
               {done.filter((e) => e.certificateCode).length === 0 && <Empty text="ยังไม่มีใบประกาศ" />}

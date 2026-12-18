@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Download, Printer, ShieldCheck } from "lucide-react";
 import s from "@/web/academy.module.css";
-import { AcademySubnav } from "@/web/academy-ui";
 import { CertificatePreview, useCertData } from "@/components/certificate";
 import { activeEnrollment } from "@/web/learner";
 import { useAuth } from "@/web/member";
@@ -36,7 +35,6 @@ export default function CertificatePage() {
 
   return (
     <div>
-      <AcademySubnav />
       <section className={s.section}>
         <div className={s.container}>
           <Link href={`/learning/${id}`} className={s.tiny} style={{ textDecoration: "none", display: "inline-flex", gap: 4, alignItems: "center", marginBottom: 12 }}>

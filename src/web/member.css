@@ -1,5 +1,6 @@
 /* โทนสีและตัวแปรของ pharmacy-web (หน้าบ้านสภาเภสัชกรรม) — จำกัดไว้ใน .memberSite ไม่ให้ชนกับหลังบ้าน */
 .memberSite {
+  --font-geist-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --brand-primary: #737300;
   --brand-primary-dark: #454500;
   --brand-primary-light: #8a9040;

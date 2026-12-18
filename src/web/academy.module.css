@@ -177,3 +177,11 @@
   .side { position: static; max-height: none; }
   .buyBox { position: static; }
 }
+
+/* แท็บขีดเส้นใต้ แบบหน้า "ข่าวสาร" ของ pharmacy-web */
+.uTabs { display: flex; gap: 2.5rem; overflow-x: auto; scrollbar-width: none; border-bottom: 2px solid #f3f4f6; margin-bottom: 2rem; }
+.uTab { position: relative; background: none; border: none; padding: 1.1rem 0; font-size: 1.0625rem; font-weight: 500; color: #6b7280; cursor: pointer; white-space: nowrap; font-family: inherit; transition: color 0.2s; }
+.uTab:hover { color: #737300; }
+.uTabOn { color: #737300; font-weight: 700; }
+.uTabOn::after { content: ""; position: absolute; bottom: -2px; left: 0; right: 0; height: 4px; background: #737300; border-radius: 999px 999px 0 0; }
+.uTabCount { margin-left: 6px; font-size: 0.8rem; font-weight: 600; color: #9a9a72; }

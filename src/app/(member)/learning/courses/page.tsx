@@ -7,7 +7,8 @@ import styles from "./courses.module.css";
 import LearningBanner from "@/web/learning/LearningBanner";
 import CourseCard from "@/web/learning/courses/CourseCard";
 import CourseFilters from "@/web/learning/courses/CourseFilters";
-import { AcademySubnav, useAcademyCourses } from "@/web/academy-ui";
+import { useAcademyCourses } from "@/web/academy-ui";
+import s from "@/web/academy.module.css";
 import { useStore } from "@/lib/store";
 
 function CoursesContent() {
@@ -32,8 +33,13 @@ function CoursesContent() {
 
   return (
     <div className={styles.page}>
-      <LearningBanner />
-      <AcademySubnav />
+      <LearningBanner
+        title="คอร์สเรียนทั้งหมด"
+        subtitle="เลือกคอร์สที่ตรงกับสายงาน เรียนออนไลน์ได้ทุกที่ พร้อมรับหน่วยกิต CPE"
+        image="/images/public/meeting/meeting-banner.png"
+        backHref="/learning"
+        backLabel="กลับสู่ Pharmacy Academy"
+      />
       <section className={styles.searchSection}>
         <div className={styles.container}>
           <CourseFilters
@@ -47,28 +53,17 @@ function CoursesContent() {
       </section>
       <section className={styles.coursesSection}>
         <div className={styles.container}>
+          <div className={s.uTabs}>
+            {(["all", "free", "paid"] as const).map((k) => (
+              <button key={k} type="button" className={`${s.uTab} ${price === k ? s.uTabOn : ""}`} onClick={() => setPrice(k)}>
+                {k === "all" ? "คอร์สทั้งหมด" : k === "free" ? "เรียนฟรี" : "มีค่าลงทะเบียน"}
+                <span className={s.uTabCount}>{courses.filter((c) => k === "all" || (k === "free" ? c.price === 0 : c.price > 0)).length}</span>
+              </button>
+            ))}
+          </div>
           <div className={styles.resultsBar}>
             <div className={styles.resultsCount}>
               พบทั้งหมด <span>{rows.length}</span> รายการ
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              {(["all", "free", "paid"] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setPrice(k)}
-                  style={{
-                    padding: "0.4rem 0.9rem",
-                    borderRadius: 999,
-                    border: "1.5px solid " + (price === k ? "#737300" : "#e5e7eb"),
-                    background: price === k ? "#737300" : "#fff",
-                    color: price === k ? "#fff" : "#4b5563",
-                    cursor: "pointer",
-                  }}
-                >
-                  {k === "all" ? "ทั้งหมด" : k === "free" ? "ฟรี" : "มีค่าใช้จ่าย"}
-                </button>
-              ))}
             </div>
           </div>
           {rows.length > 0 ? (
